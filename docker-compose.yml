@@ -2,8 +2,6 @@ services:
   bdbt_oracle_db:
     image: gvenzl/oracle-xe:latest
     container_name: bdbt_oracle_db
-    env_file:
-      - .env
     environment:
       ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD}
       APP_USER: ${DB_USER}
@@ -17,32 +15,30 @@ services:
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 180s
     restart: unless-stopped
 
   bdbt_app:
-    image: eclipse-temurin:21-jdk
+    image: maven:3.9-eclipse-temurin-21
     container_name: bdbt_app
     working_dir: /app
-    env_file:
-      - .env
     depends_on:
       bdbt_oracle_db:
         condition: service_healthy
     volumes:
       - /home/tymek/Projects/Java/BDBT_Proj/app:/app
+      - maven_cache:/root/.m2
     ports:
       - "6969:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:oracle:thin:@//bdbt_oracle_db:1521/XEPDB1
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: oracle.jdbc.OracleDriver
       GITHUB_REPO: ${GITHUB_REPO}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
     command: >
       bash -c '
-        apt-get update -qq && apt-get install -y -qq git >/dev/null || exit 1
+        command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git >/dev/null; } || exit 1
 
         GITHUB_REPO="$${GITHUB_REPO#https://}"
         if [ -n "$$GITHUB_TOKEN" ]; then
@@ -59,41 +55,54 @@ services:
           git fetch origin master && git reset --hard origin/master || exit 1
         fi
 
-        java /app/src/Main.java &
-        APP_PID=$$!
+        APP_PID=""
+        start_app() {
+          if mvn -q clean package -DskipTests; then
+            java -jar target/app.jar &
+            APP_PID=$$!
+          else
+            echo "Build failed, waiting for a new commit..."
+            APP_PID=""
+          fi
+        }
+
+        start_app
 
         while true; do
           sleep 10
-          git fetch origin master -q
+          git fetch origin master -q || continue
           if [ "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/master)" ]; then
             echo "New commit on master detected. Updating and restarting app..."
+            if [ -n "$$APP_PID" ]; then
+              kill $$APP_PID || true
+              wait $$APP_PID 2>/dev/null || true
+            fi
             git reset --hard origin/master
-            kill $$APP_PID || true
-            wait $$APP_PID 2>/dev/null || true
-            java /app/src/Main.java &
-            APP_PID=$$!
+            start_app
           fi
         done
       '
     restart: unless-stopped
 
   bdbt_app_dev:
-    image: eclipse-temurin:21-jdk
+    image: maven:3.9-eclipse-temurin-21
     container_name: bdbt_app_dev
     working_dir: /app
-    env_file:
-      - .env
     depends_on:
       bdbt_oracle_db:
         condition: service_healthy
     volumes:
-      - /home/tymek/Projects/Java/BDBT_Proj/app_dev:/app
+      - .:/app
+      - maven_cache_dev:/root/.m2
     ports:
       - "6967:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:oracle:thin:@//bdbt_oracle_db:1521/XEPDB1
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-      SPRING_DATASOURCE_DRIVER_CLASS_NAME: oracle.jdbc.OracleDriver
-    command: java /app/src/Main.java
+    command: mvn clean spring-boot:run
     restart: unless-stopped
+
+volumes:
+  maven_cache:
+  maven_cache_dev:
