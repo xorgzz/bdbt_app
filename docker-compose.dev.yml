@@ -1,0 +1,43 @@
+name: bdbt_dev
+
+services:
+  bdbt_oracle_db:
+    image: gvenzl/oracle-xe:latest
+    container_name: bdbt_oracle_db_dev
+    environment:
+      ORACLE_PASSWORD: ${ORACLE_SYS_PASSWORD}
+      APP_USER: ${DB_USER}
+      APP_USER_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "6970:1521"
+    volumes:
+      - ../data_base/dev:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 180s
+    restart: unless-stopped
+
+  bdbt_app_dev:
+    image: maven:3.9-eclipse-temurin-21
+    container_name: bdbt_app_dev
+    working_dir: /app
+    depends_on:
+      bdbt_oracle_db:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - maven_cache:/root/.m2
+    ports:
+      - "6967:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:oracle:thin:@//bdbt_oracle_db:1521/XEPDB1
+      SPRING_DATASOURCE_USERNAME: ${DB_USER}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    command: mvn clean spring-boot:run
+    restart: unless-stopped
+
+volumes:
+  maven_cache:

@@ -1,3 +1,5 @@
+name: bdbt_prod
+
 services:
   bdbt_oracle_db:
     image: gvenzl/oracle-xe:latest
@@ -9,7 +11,7 @@ services:
     ports:
       - "6968:1521"
     volumes:
-      - /home/tymek/Projects/Java/BDBT_Proj/data_base:/opt/oracle/oradata
+      - ../data_base/prod:/opt/oracle/oradata
     healthcheck:
       test: ["CMD", "healthcheck.sh"]
       interval: 10s
@@ -26,7 +28,7 @@ services:
       bdbt_oracle_db:
         condition: service_healthy
     volumes:
-      - /home/tymek/Projects/Java/BDBT_Proj/app:/app
+      - ../app:/app
       - maven_cache:/root/.m2
     ports:
       - "6969:8080"
@@ -52,6 +54,7 @@ services:
         if [ ! -d /app/.git ]; then
           git clone --branch master "$$REPO_URL" /app || exit 1
         else
+          git remote set-url origin "$$REPO_URL"
           git fetch origin master && git reset --hard origin/master || exit 1
         fi
 
@@ -84,25 +87,5 @@ services:
       '
     restart: unless-stopped
 
-  bdbt_app_dev:
-    image: maven:3.9-eclipse-temurin-21
-    container_name: bdbt_app_dev
-    working_dir: /app
-    depends_on:
-      bdbt_oracle_db:
-        condition: service_healthy
-    volumes:
-      - .:/app
-      - maven_cache_dev:/root/.m2
-    ports:
-      - "6967:8080"
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:oracle:thin:@//bdbt_oracle_db:1521/XEPDB1
-      SPRING_DATASOURCE_USERNAME: ${DB_USER}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-    command: mvn clean spring-boot:run
-    restart: unless-stopped
-
 volumes:
   maven_cache:
-  maven_cache_dev:
