@@ -9,10 +9,10 @@ if [ ! -f .env ]; then
   (
     umask 077
     cat > .env <<ENV
-ORACLE_SYS_PASSWORD="P$(openssl rand -hex 32)"
+ORACLE_SYS_PASSWORD="P$(openssl rand -hex 12)"
 DB_USER="szefbazydanych"
-DB_PASSWORD="P$(openssl rand -hex 32)"
-GITHUB_REPO="github.com/xorgzz/bdbt_proj"
+DB_PASSWORD="P$(openssl rand -hex 12)"
+GITHUB_REPO="github.com/xorgzz/bdbt_app"
 ENV
   )
   echo "Utworzono .env"
