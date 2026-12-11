@@ -20,13 +20,4 @@ public class Application {
         SpringApplication.run(Application.class, args);
     }
 
-    @GetMapping("/")
-    public String hello() {
-        return "Hello from Spring!";
-    }
-
-    @GetMapping("/db")
-    public String db() {
-        return jdbc.queryForObject("SELECT user FROM dual", String.class);
-    }
 }
