@@ -74,7 +74,7 @@ CREATE TABLE Posty
      tresc                     VARCHAR2 (100)  NOT NULL , 
      data_publikacji           DATE  NOT NULL , 
      sciezka_zdjecia           VARCHAR2 (300) , 
-     Uzytkownik_nr_uzytkownika INTEGER  NOT NULL 
+     Uzytkownik_nr_uzytkownika INTEGER  NOT NULL
     ) 
 ;
 

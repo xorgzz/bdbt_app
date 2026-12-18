@@ -29,4 +29,10 @@ public class PageController {
         model.addAttribute("user", principal.getName());
         return "panel";
     }
+
+    @GetMapping("/teapot")
+    public String teapot() {
+        throw new org.springframework.web.server.ResponseStatusException(
+        org.springframework.http.HttpStatus.I_AM_A_TEAPOT);
+    }
 }

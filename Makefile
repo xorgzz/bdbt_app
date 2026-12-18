@@ -17,6 +17,10 @@ define DROP_SQL
 WHENEVER SQLERROR EXIT FAILURE
 SET SERVEROUTPUT ON
 BEGIN
+ FOR i IN (SELECT sequence_name
+              FROM USER_SEQUENCES) LOOP
+    EXECUTE IMMEDIATE 'drop sequence '|| i.sequence_name ||'';
+  END LOOP;
   FOR t IN (SELECT table_name FROM user_tables
             WHERE nested = 'NO' AND secondary = 'N' AND iot_name IS NULL) LOOP
     EXECUTE IMMEDIATE 'DROP TABLE "' || t.table_name || '" CASCADE CONSTRAINTS PURGE';
@@ -39,7 +43,7 @@ build:
 
 # usuwa tylko tabele, baza i kontenery zostają
 clean:
-	@read -p "Usunąć wszystkie tabele (dev)? [t/N] " a && [ "$$a" = "t" ]
+	@read -p "Usunąć wszystkie tabele (dev)? [y/N] " a && [ "$$a" = "y" ]
 	@printf '%s\n' "$$DROP_SQL" | docker exec -i -e NLS_LANG=.AL32UTF8 $(DB) $(SQLPLUS) -s
 
 log:
