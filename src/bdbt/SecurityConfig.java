@@ -18,7 +18,7 @@ public class SecurityConfig {
     // TYMCZASOWO: na razie dane logowania są w kodzie.
     // Docelowo zastąpi je zapytanie do tabeli UZYTKOWNICY (patrz userDetailsService).
     private static final String USER = "admin";
-    private static final String PASSWORD = "zmien-to-haslo";
+    private static final String PASSWORD = "pass";
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
