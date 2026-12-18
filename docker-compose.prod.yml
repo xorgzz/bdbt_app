@@ -30,6 +30,7 @@ services:
     volumes:
       - ../app:/app
       - maven_cache:/root/.m2
+      - app_logs:/logs
     ports:
       - "6969:8080"
     environment:
@@ -38,6 +39,17 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       GITHUB_REPO: ${GITHUB_REPO}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      # logi aplikacji i SQL: /logs/app.log (stdout działa nadal)
+      LOGGING_FILE_NAME: /logs/app.log
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: "14"
+      LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 500MB
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_JDBC_CORE: DEBUG
+      # zapytania HTTP: /logs/access_log.<data>.log
+      SERVER_TOMCAT_ACCESSLOG_ENABLED: "true"
+      SERVER_TOMCAT_ACCESSLOG_DIRECTORY: /logs
+      SERVER_TOMCAT_ACCESSLOG_SUFFIX: .log
+      SERVER_TOMCAT_ACCESSLOG_MAX_DAYS: "14"
+      SERVER_TOMCAT_ACCESSLOG_BUFFERED: "false"
     command: >
       bash -c '
         command -v git >/dev/null || { apt-get update -qq && apt-get install -y -qq git >/dev/null; } || exit 1
@@ -89,3 +101,5 @@ services:
 
 volumes:
   maven_cache:
+  app_logs:
+    name: bdbt_prod_logs
