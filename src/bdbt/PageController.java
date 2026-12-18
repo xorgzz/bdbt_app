@@ -10,7 +10,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class PageController {
 
     @GetMapping("/")
-    public String home() {
+    public String home(Principal principal) {
+        // zalogowany użytkownik od razu trafia do panelu
+        if (principal != null) {
+            return "redirect:/panel";
+        }
         return "index";
     }
 

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- wspólne elementy <head> -->
+<th:block th:fragment="head">
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<link rel="stylesheet" th:href="@{/webjars/bootstrap/css/bootstrap.min.css}">
+	<link rel="stylesheet" th:href="@{/css/theme.css}">
+</th:block>
+
+<header class="site-header py-3" th:fragment="header">
+	<div class="container d-flex justify-content-between align-items-center">
+		<a class="brand fs-5" th:href="@{/}">⛰ Klub Wysokogórski</a>
+		<div class="d-flex gap-2" th:unless="${loggedIn}">
+			<a th:href="@{/login}" class="btn btn-outline-light">Zaloguj się</a>
+			<a th:href="@{/register}" class="btn btn-green">Zarejestruj się</a>
+		</div>
+		<!-- POST /logout z tokenem CSRF (th:action dodaje go automatycznie) -->
+		<form th:if="${loggedIn}" th:action="@{/logout}" method="post" class="m-0">
+			<button type="submit" class="btn btn-green">Wyloguj się</button>
+		</form>
+	</div>
+</header>
+
+</body>
+</html>

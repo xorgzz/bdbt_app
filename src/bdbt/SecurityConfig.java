@@ -25,8 +25,8 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 // jedyna strona dostępna bez logowania (plus samo logowanie i zasoby statyczne)
-                .requestMatchers("/", "/login", "/error",
-                                 "/webjars/**", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/", "/login", "/register", "/error",
+                 "/webjars/**", "/css/**", "/js/**", "/images/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")           // GET /login -> login.html, POST /login -> sprawdzenie
