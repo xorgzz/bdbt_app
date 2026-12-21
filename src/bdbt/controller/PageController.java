@@ -1,4 +1,4 @@
-package bdbt;
+package bdbt.controller;
 
 import java.security.Principal;
 

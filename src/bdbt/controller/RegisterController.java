@@ -1,4 +1,4 @@
-package bdbt;
+package bdbt.controller;
 
 import java.util.ArrayList;
 import java.util.List;
