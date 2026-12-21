@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title>Wyjazdy</title>
+</head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+<main class="container py-4">
+    <h1>Wyjazdy</h1>
+    <div th:each="w : ${wyjazdy}" class="mb-3">
+        <p th:text="|${w.nazwa()} (${w.cel()}), ${w.od()} - ${w.doDnia()}, ${w.cena()} zł|"></p>
+        <form th:action="@{/wyjazdy/{nr}/zapisz(nr=${w.nr()})}" method="post">
+            <button class="btn btn-green">Zapisz się</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>
