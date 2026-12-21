@@ -27,6 +27,7 @@ public class SecurityConfig {
                 // jedyna strona dostępna bez logowania (plus samo logowanie i zasoby statyczne)
                 .requestMatchers("/", "/login", "/register", "/error",
                  "/webjars/**", "/css/**", "/js/**", "/images/**").permitAll()
+                // TODO: ograniczyć /admin/** do roli ADMIN; obecnie wystarczy zalogowanie.
                 .anyRequest().authenticated())
             .formLogin(form -> form
                 .loginPage("/login")           // GET /login -> login.html, POST /login -> sprawdzenie

@@ -8,6 +8,7 @@
 <th:block th:replace="~{fragments :: header}"></th:block>
 <main class="container py-4">
     <h1>Wyjazdy</h1>
+    <div th:if="${komunikat}" class="alert alert-info" role="status" th:text="${komunikat}"></div>
     <div th:each="w : ${wyjazdy}" class="mb-3">
         <p th:text="|${w.nazwa()} (${w.cel()}), ${w.od()} - ${w.doDnia()}, ${w.cena()} zł|"></p>
         <form th:action="@{/wyjazdy/{nr}/zapisz(nr=${w.nr()})}" method="post">
