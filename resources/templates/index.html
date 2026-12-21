@@ -84,6 +84,22 @@
 			</div>
 		</div>
 	</div>
+
+	<!-- TODO: usunac panel skrotow po wdrozeniu wszystkich funkcji -->
+	<!-- TYMCZASOWY PANEL SKROTOW -->
+	<section class="card feature mt-5">
+		<div class="card-body">
+			<h2 class="h4">Skróty testowe</h2>
+			<p class="text-muted">Tymczasowe linki do sprawdzania funkcji aplikacji.</p>
+			<div class="d-flex flex-wrap gap-2">
+				<a th:href="@{/posty}" class="btn btn-green">Lista postów</a>
+				<a th:href="@{/posty/nowy}" class="btn btn-outline-success">Utwórz post</a>
+				<a th:href="@{/wyjazdy}" class="btn btn-outline-success">Lista wyjazdów</a>
+				<a th:href="@{/admin/wyjazdy}" class="btn btn-outline-secondary">Panel wyjazdów</a>
+			</div>
+		</div>
+	</section>
+	<!-- /TYMCZASOWY PANEL SKROTOW -->
 </main>
 
 <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
