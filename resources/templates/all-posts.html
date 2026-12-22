@@ -1,4 +1,3 @@
-<!-- TODO: kafelek posta się rozjeżdza gdy jest obrazek (przycisk zobacz komentarze jest obok obrazka a nie pod-->
 <!DOCTYPE html>
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -7,52 +6,84 @@
 </head>
 <body>
 <th:block th:replace="~{fragments :: header}"></th:block>
-<main class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="mb-0">Posty społeczności</h1>
-        <a th:href="@{/posty/nowy}" class="btn btn-green">Dodaj post</a>
-    </div>
 
-    <div th:if="${komunikat}" class="alert alert-info" role="status" th:text="${komunikat}"></div>
-
-    <div th:if="${#lists.isEmpty(posts)}" class="alert alert-light">
-        Nie ma jeszcze żadnych postów. Dodaj pierwszy!
-    </div>
-
-    <article th:each="post : ${posts}" class="card feature mb-3">
-        <div class="card-body">
-            <div class="d-flex justify-content-between gap-3">
-                <div>
-                    <h2 class="h5 mb-1">
-                        <a th:href="@{/posty/{postId}(postId=${post.id()})}"
-                           th:text="|Post użytkownika ${post.authorUsername()}|"></a>
-                    </h2>
-                    <p class="text-muted small mb-3"
-                       th:text="${post.publicationDate()}"></p>
-                </div>
-                <div class="d-flex align-items-start gap-2">
-                    <a th:if="${ownedPostIds.contains(post.id())}"
-                       th:href="@{/posty/{postId}/edytuj(postId=${post.id()})}"
-                       class="btn btn-outline-secondary btn-sm">Edytuj</a>
-                    <form th:if="${ownedPostIds.contains(post.id())}"
-                          th:action="@{/posty/{postId}/usun(postId=${post.id()})}" method="post">
-                        <button class="btn btn-outline-danger btn-sm" type="submit">Usuń</button>
-                    </form>
-                    <form th:if="${isAdmin}"
-                          th:action="@{/admin/posty/{postId}/usun(postId=${post.id()})}" method="post">
-                        <button class="btn btn-danger btn-sm" type="submit">Moderuj: usuń</button>
-                    </form>
-                </div>
-            </div>
-
-            <p class="mb-3" th:text="${post.content()}"></p>
-            <img th:if="${post.imagePath() != null}" th:src="${post.imagePath()}"
-                 class="img-fluid rounded mb-3" alt="Zdjęcie do posta">
-            <a th:href="@{/posty/{postId}(postId=${post.id()})}" class="btn btn-outline-success btn-sm">
-                Zobacz komentarze
-            </a>
+<main class="posts-bg py-4 py-md-5">
+    <div class="container posts-container">
+        <div th:if="${isAdmin}" class="mb-3">
+            <a th:href="@{/panel}" class="btn-back-link">← Wróć do panelu administratora</a>
         </div>
-    </article>
+
+        <section class="posts-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Posty społeczności</h1>
+                <p class="text-muted mb-0">Relacje z wypraw, zdjęcia ze szlaków i dyskusje klubowe.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/wyjazdy}" class="btn btn-outline-success">Wyjazdy</a>
+                <a th:href="@{/posty/nowy}" class="btn btn-green">+ Dodaj post</a>
+            </div>
+        </section>
+
+        <div th:if="${komunikat}" class="alert alert-success rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
+
+        <div th:if="${#lists.isEmpty(posts)}" class="post-empty">
+            <div class="post-empty-icon">🏔</div>
+            <h2 class="h5 fw-bold mb-2">Nie ma jeszcze żadnych postów</h2>
+            <p class="text-muted mb-3">Podziel się pierwszą relacją z wycieczki w góry.</p>
+            <a th:href="@{/posty/nowy}" class="btn btn-green">Dodaj pierwszy post</a>
+        </div>
+
+        <div class="d-flex flex-column gap-4">
+            <article th:each="post : ${posts}" class="post-card">
+                <div class="post-card-body">
+                    <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <span class="post-avatar"
+                                  aria-hidden="true"
+                                  th:text="${#strings.toUpperCase(#strings.substring(post.authorUsername(), 0, 1))}">U</span>
+                            <div class="min-w-0">
+                                <h2 class="h6 mb-0">
+                                    <a th:href="@{/posty/{postId}(postId=${post.id()})}"
+                                       class="post-author-link"
+                                       th:text="${post.authorUsername()}">uzytkownik</a>
+                                </h2>
+                                <time class="post-date" th:text="${post.publicationDate()}">2026-12-22</time>
+                            </div>
+                        </div>
+
+                        <div class="d-flex flex-wrap justify-content-end gap-2">
+                            <a th:if="${ownedPostIds.contains(post.id())}"
+                               th:href="@{/posty/{postId}/edytuj(postId=${post.id()})}"
+                               class="btn btn-outline-secondary btn-sm">Edytuj</a>
+                            <form th:if="${ownedPostIds.contains(post.id())}"
+                                  th:action="@{/posty/{postId}/usun(postId=${post.id()})}" method="post" class="m-0">
+                                <button class="btn btn-outline-danger btn-sm" type="submit">Usuń</button>
+                            </form>
+                            <form th:if="${isAdmin}"
+                                  th:action="@{/admin/posty/{postId}/usun(postId=${post.id()})}" method="post" class="m-0">
+                                <button class="btn btn-danger btn-sm" type="submit">Moderuj: usuń</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <p class="post-content mb-0" th:text="${post.content()}"></p>
+
+                    <div th:if="${post.imagePath() != null}" class="post-media">
+                        <img th:src="${post.imagePath()}" alt="Zdjęcie do posta" loading="lazy">
+                    </div>
+                </div>
+
+                <div class="post-footer">
+                    <span class="post-date" th:text="|Post #${post.id()}|">Post #1</span>
+                    <a th:href="@{/posty/{postId}(postId=${post.id()})}" class="btn btn-soft-green btn-sm px-3">
+                        Zobacz komentarze →
+                    </a>
+                </div>
+            </article>
+        </div>
+    </div>
 </main>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

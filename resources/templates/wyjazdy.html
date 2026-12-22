@@ -2,19 +2,79 @@
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
 <head>
     <th:block th:replace="~{fragments :: head}"></th:block>
-    <title>Wyjazdy</title>
+    <title>Wyjazdy – Klub Wysokogórski</title>
 </head>
 <body>
 <th:block th:replace="~{fragments :: header}"></th:block>
-<main class="container py-4">
-    <h1>Wyjazdy</h1>
-    <div th:if="${komunikat}" class="alert alert-info" role="status" th:text="${komunikat}"></div>
-    <div th:each="w : ${wyjazdy}" class="mb-3">
-        <p th:text="|${w.nazwa()} (${w.cel()}), ${w.od()} - ${w.doDnia()}, ${w.cena()} zł|"></p>
-        <form th:action="@{/wyjazdy/{nr}/zapisz(nr=${w.nr()})}" method="post">
-            <button class="btn btn-green">Zapisz się</button>
-        </form>
+
+<main class="posts-bg py-4 py-md-5">
+    <div class="container trips-container">
+        <div th:if="${isAdmin}" class="mb-3">
+            <a th:href="@{/panel}" class="btn-back-link">← Wróć do panelu administratora</a>
+        </div>
+
+        <section class="posts-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Wyjazdy klubowe</h1>
+                <p class="text-muted mb-0">Nadchodzące wyprawy górskie – wybierz cel i zapisz się na wyjazd.</p>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/posty}" class="btn btn-outline-success">Posty</a>
+                <a th:if="${isAdmin}" th:href="@{/admin/wyjazdy}" class="btn btn-green">Zarządzaj wyjazdami</a>
+            </div>
+        </section>
+
+        <div th:if="${komunikat}" class="alert alert-info rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
+
+        <div th:if="${#lists.isEmpty(wyjazdy)}" class="post-empty">
+            <div class="post-empty-icon">🧭</div>
+            <h2 class="h5 fw-bold mb-2">Brak zaplanowanych wyjazdów</h2>
+            <p class="text-muted mb-0">Wkrótce pojawią się nowe terminy wypraw klubowych.</p>
+        </div>
+
+        <div class="row g-4" th:unless="${#lists.isEmpty(wyjazdy)}">
+            <div class="col-md-6" th:each="w : ${wyjazdy}">
+                <article class="trip-card">
+                    <div class="trip-card-body">
+                        <div class="d-flex align-items-start gap-3">
+                            <span class="trip-icon" aria-hidden="true">🧭</span>
+                            <div class="min-w-0">
+                                <h2 class="h5 fw-bold mb-1" th:text="${w.nazwa()}">Wyprawa testowa</h2>
+                                <p class="text-muted mb-0" th:text="|Cel: ${w.cel()}|">Cel: Rysy</p>
+                            </div>
+                        </div>
+
+                        <div class="trip-meta">
+                            <div class="trip-meta-row">
+                                <span aria-hidden="true">📅</span>
+                                <span th:text="|${w.od()} – ${w.doDnia()}|">2027-02-09 – 2027-02-12</span>
+                            </div>
+                            <div class="trip-meta-row">
+                                <span aria-hidden="true">🏷️</span>
+                                <span class="post-date" th:text="|Wyjazd #${w.nr()}|">Wyjazd #1</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-footer">
+                        <span class="trip-price"
+                              th:text="|${#numbers.formatDecimal(w.cena(), 1, 'WHITESPACE', 2, 'COMMA')} zł|">2 500,00 zł</span>
+                        <form th:unless="${zapisaneWyjazdy.contains(w.nr())}"
+                              th:action="@{/wyjazdy/{nr}/zapisz(nr=${w.nr()})}" method="post" class="m-0">
+                            <button type="submit" class="btn btn-green">Zapisz się</button>
+                        </form>
+                        <form th:if="${zapisaneWyjazdy.contains(w.nr())}"
+                              th:action="@{/wyjazdy/{nr}/wypisz(nr=${w.nr()})}" method="post" class="m-0">
+                            <button type="submit" class="btn btn-enrolled"
+                                    title="Kliknij, aby wypisać się z wyjazdu">✓ Jesteś zapisany</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </div>
     </div>
 </main>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

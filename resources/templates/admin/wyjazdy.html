@@ -2,32 +2,114 @@
 <html lang="pl" xmlns:th="http://www.thymeleaf.org">
 <head>
     <th:block th:replace="~{fragments :: head}"></th:block>
-    <title>Panel admina</title>
+    <title>Zarządzanie wyjazdami – Klub Wysokogórski</title>
 </head>
 <body>
 <th:block th:replace="~{fragments :: header}"></th:block>
-<main class="container py-4">
-    <h1>Zarządzanie wyjazdami</h1>
-    <div th:if="${komunikat}" class="alert alert-info" role="status" th:text="${komunikat}"></div>
-    <div th:if="${errors}" class="alert alert-danger" role="alert">
-        <p th:each="error : ${errors}" th:text="${error}" class="mb-1"></p>
+
+<main class="posts-bg py-4 py-md-5">
+    <div class="container trips-container">
+        <div class="mb-3">
+            <a th:href="@{/panel}" class="btn-back-link">← Wróć do panelu administratora</a>
+        </div>
+
+        <section class="posts-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="h2 fw-bold mb-1">Zarządzanie wyjazdami</h1>
+                <p class="text-muted mb-0">Dodawaj, edytuj i usuwaj wyprawy dostępne dla członków klubu.</p>
+            </div>
+            <a th:href="@{/wyjazdy}" class="btn btn-outline-success">Podgląd dla użytkowników</a>
+        </section>
+
+        <div th:if="${komunikat}" class="alert alert-info rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="alert alert-danger rounded-3 shadow-sm mb-4" role="alert">
+            <ul class="mb-0">
+                <li th:each="error : ${errors}" th:text="${error}">błąd</li>
+            </ul>
+        </div>
+
+        <div class="post-card post-card--static mb-4">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Nazwa</th>
+                        <th scope="col">Cel</th>
+                        <th scope="col">Termin</th>
+                        <th scope="col" class="text-end">Cena</th>
+                        <th scope="col">Uczestnicy</th>
+                        <th scope="col" class="text-end">Akcje</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(wyjazdy)}">
+                        <td colspan="7" class="text-center text-muted py-4">Brak wyjazdów. Dodaj pierwszy poniżej.</td>
+                    </tr>
+                    <tr th:each="w : ${wyjazdy}">
+                        <td th:text="${w.nr()}">1</td>
+                        <td class="fw-semibold" th:text="${w.nazwa()}">Wyprawa testowa</td>
+                        <td th:text="${w.cel()}">Rysy</td>
+                        <td class="text-nowrap" th:text="|${w.od()} – ${w.doDnia()}|">2027-02-09 – 2027-02-12</td>
+                        <td class="text-end text-nowrap fw-semibold"
+                            style="color: var(--green-700);"
+                            th:text="|${#numbers.formatDecimal(w.cena(), 1, 'WHITESPACE', 2, 'COMMA')} zł|">2 500,00 zł</td>
+                        <td>
+                            <span class="badge rounded-pill bg-success-subtle text-success-emphasis"
+                                  th:text="${liczbaUczestnikow[w.nr()] != null ? liczbaUczestnikow[w.nr()] : 0}">0</span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a th:href="@{/admin/wyjazdy/{nr}/edytuj(nr=${w.nr()})}"
+                               class="btn btn-outline-secondary btn-sm">Edytuj</a>
+                            <form th:action="@{/admin/wyjazdy/{nr}/usun(nr=${w.nr()})}"
+                                  method="post" class="d-inline"
+                                  th:attr="data-nazwa=${w.nazwa()}"
+                                  onsubmit="return confirm('Czy na pewno chcesz usunąć wyjazd „' + this.dataset.nazwa + '”?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">Usuń</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <section class="trip-form-card">
+            <h2 class="h4 fw-bold mb-3">Nowy wyjazd</h2>
+            <form th:action="@{/admin/wyjazdy}" method="post">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="nazwa" class="form-label fw-semibold">Nazwa wyjazdu</label>
+                        <input id="nazwa" name="nazwa" class="form-control"
+                               placeholder="np. Zimowe wejście na Rysy" maxlength="100" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="cel" class="form-label fw-semibold">Cel podróży</label>
+                        <input id="cel" name="cel" class="form-control"
+                               placeholder="np. Rysy" maxlength="100" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="od" class="form-label fw-semibold">Data rozpoczęcia</label>
+                        <input id="od" type="date" name="od" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="doDnia" class="form-label fw-semibold">Data zakończenia</label>
+                        <input id="doDnia" type="date" name="doDnia" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="cena" class="form-label fw-semibold">Cena (zł)</label>
+                        <input id="cena" type="number" name="cena" class="form-control"
+                               placeholder="0.00" min="0" step="0.01" required>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-green">+ Dodaj wyjazd</button>
+                </div>
+            </form>
+        </section>
     </div>
-    <div th:each="w : ${wyjazdy}" class="d-flex gap-3 mb-2">
-        <span th:text="|${w.nazwa()} (${w.cel()}), ${w.od()} - ${w.doDnia()}, ${w.cena()} zł|"></span>
-        <a th:href="@{/admin/wyjazdy/{nr}/edytuj(nr=${w.nr()})}" class="btn btn-primary btn-sm">Edytuj</a>
-        <form th:action="@{/admin/wyjazdy/{nr}/usun(nr=${w.nr()})}" method="post">
-            <button class="btn btn-danger btn-sm">Usuń</button>
-        </form>
-    </div>
-    <h2 class="h4 mt-4">Nowy wyjazd</h2>
-    <form th:action="@{/admin/wyjazdy}" method="post" class="d-flex flex-column gap-2">
-        <input name="nazwa" class="form-control" placeholder="Nazwa" maxlength="100" required>
-        <input name="cel" class="form-control" placeholder="Cel" maxlength="100" required>
-        <label>Od <input type="date" name="od" class="form-control" required></label>
-        <label>Do <input type="date" name="doDnia" class="form-control" required></label>
-        <input type="number" name="cena" class="form-control" placeholder="Cena" min="0" step="0.01" required>
-        <button class="btn btn-green">Dodaj</button>
-    </form>
 </main>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

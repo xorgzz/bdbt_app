@@ -38,6 +38,29 @@ make sql                      # ręczne zapytania
 - `make clean` nie usuwa widoków, procedur ani samodzielnie utworzonych sekwencji. Tej operacji nie da się cofnąć zwykłym `ROLLBACK`.
 - Jeśli kontenery istnieją, ale baza jest zatrzymana, uruchom `./setup_dev.sh`.
 
+## Zmiany w schemacie bazy danych (etap II)
+
+Zmiany względem etapu I są scalone bezpośrednio w `resources/sql/database.sql`:
+
+- w tabeli `Uzytkownicy` dodano kolumnę `rola VARCHAR2(10) DEFAULT 'USER' NOT NULL` z ograniczeniem `uzytkownik_rola_CK CHECK (rola IN ('USER', 'ADMIN'))` (domyślnie `USER`),
+- zmieniono typ kolumny `hash_hasla` z `CHAR(64)` na `VARCHAR2(72)`, ponieważ `CHAR` dopełnia 60-znakowe hashe BCrypt spacjami.
+
+Import schematu i danych testowych:
+
+```bash
+make import_sql resources/sql/database.sql
+make import_sql resources/sql/insert.sql
+```
+
+Konta testowe z hashem BCrypt dodane do `resources/sql/insert.sql`:
+
+| Login | Hasło | Rola | Profil |
+|---|---|---|---|
+| `admin` | `pass` | `ADMIN` | brak |
+| `pawel` | `pass` | `USER` | `Wspinacz` |
+
+Uwaga: pozostałe konta z `resources/sql/insert.sql` (ID 1–25) nadal zawierają hashe SHA-256 i nie zalogują się przy użyciu BCrypt.
+
 ## Połączenie z bazą z zewnętrznego narzędzia (dev)
 
 | Pole | Wartość |

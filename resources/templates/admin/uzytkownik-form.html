@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title th:text="${editing} ? 'Edytuj użytkownika – Klub Wysokogórski' : 'Dodaj użytkownika – Klub Wysokogórski'">Użytkownik</title>
+</head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+
+<main class="auth-bg py-5">
+    <div class="container" style="max-width: 720px;">
+        <a th:href="@{/panel/uzytkownicy}" class="btn btn-link px-0 mb-2">← Wróć do listy użytkowników</a>
+        <h1 class="h3 mb-4"
+            th:text="${editing} ? |Edytuj użytkownika: ${uzytkownik.username()}| : 'Dodaj użytkownika'">
+            Formularz użytkownika
+        </h1>
+
+        <div class="alert alert-danger" role="alert" th:if="${errors != null and !#lists.isEmpty(errors)}">
+            <ul class="mb-0">
+                <li th:each="e : ${errors}" th:text="${e}">błąd</li>
+            </ul>
+        </div>
+
+        <form th:action="${editing} ? @{/panel/uzytkownicy/{nr}/edytuj(nr=${uzytkownik.nrUzytkownika()})} : @{/panel/uzytkownicy}"
+              method="post" class="card auth-card card-body">
+
+            <h2 class="h5 mb-3">Dane podstawowe</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="imie" class="form-label">Imię</label>
+                    <input type="text" id="imie" name="imie" class="form-control"
+                           maxlength="50" required th:value="${uzytkownik.imie()}">
+                </div>
+                <div class="col-sm-6">
+                    <label for="nazwisko" class="form-label">Nazwisko</label>
+                    <input type="text" id="nazwisko" name="nazwisko" class="form-control"
+                           maxlength="60" required th:value="${uzytkownik.nazwisko()}">
+                </div>
+                <div class="col-sm-5">
+                    <label for="username" class="form-label">Login</label>
+                    <input type="text" id="username" name="username" class="form-control"
+                           minlength="3" maxlength="30"
+                           data-username-check required th:value="${uzytkownik.username()}">
+                </div>
+                <div class="col-sm-4">
+                    <label for="plec" class="form-label">Płeć</label>
+                    <select id="plec" name="plec" class="form-select" required>
+                        <option value="" disabled th:selected="${uzytkownik.plec() == null or uzytkownik.plec().isEmpty()}">Wybierz</option>
+                        <option value="K" th:selected="${uzytkownik.plec() == 'K'}">Kobieta</option>
+                        <option value="M" th:selected="${uzytkownik.plec() == 'M'}">Mężczyzna</option>
+                    </select>
+                </div>
+                <div class="col-sm-3">
+                    <label for="rola" class="form-label">Rola</label>
+                    <select id="rola" name="rola" class="form-select" required>
+                        <option value="USER" th:selected="${uzytkownik.rola() == 'USER'}">USER</option>
+                        <option value="ADMIN" th:selected="${uzytkownik.rola() == 'ADMIN'}">ADMIN</option>
+                    </select>
+                </div>
+                <div class="col-sm-7">
+                    <label for="email" class="form-label">E-mail</label>
+                    <input type="email" id="email" name="email" class="form-control"
+                           maxlength="100" placeholder="np. jan@domena.pl"
+                           pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}"
+                           title="Podaj adres e-mail w formacie nazwa@domena (np. jan@domena.pl)."
+                           data-email-check required th:value="${uzytkownik.email()}">
+                </div>
+                <div class="col-sm-5">
+                    <label for="nrTelefonu" class="form-label">Telefon</label>
+                    <input type="tel" id="nrTelefonu" name="nrTelefonu" class="form-control"
+                           inputmode="tel" maxlength="17" autocomplete="tel"
+                           placeholder="+48 123 456 789"
+                           data-phone-format required th:value="${formattedPhone}">
+                    <div class="form-text">9–13 znaków (cyfry lub +).</div>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <h2 class="h5 mb-3">Typ profilu</h2>
+            <div class="mb-3">
+                <label for="typProfilu" class="form-label">Wspinacz / Przewodnik</label>
+                <select id="typProfilu" name="typProfilu" class="form-select" required>
+                    <option value="BRAK" th:selected="${uzytkownik.typProfilu() == 'BRAK'}">Brak (tylko konto)</option>
+                    <option value="WSPINACZ" th:selected="${uzytkownik.typProfilu() == 'WSPINACZ'}">Wspinacz</option>
+                    <option value="PRZEWODNIK" th:selected="${uzytkownik.typProfilu() == 'PRZEWODNIK'}">Przewodnik</option>
+                </select>
+            </div>
+
+            <fieldset id="wspinacz-fields" class="border rounded p-3 mb-3 bg-light">
+                <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-2">Dane wspinacza</legend>
+                <div class="row g-3">
+                    <div class="col-sm-4">
+                        <label for="ranga" class="form-label">Ranga</label>
+                        <select id="ranga" name="ranga" class="form-select" data-required="true">
+                            <option value="nowicjusz" th:selected="${uzytkownik.ranga() == 'nowicjusz'}">nowicjusz</option>
+                            <option value="turysta" th:selected="${uzytkownik.ranga() == 'turysta'}">turysta</option>
+                            <option value="taternik" th:selected="${uzytkownik.ranga() == 'taternik'}">taternik</option>
+                            <option value="alpinista" th:selected="${uzytkownik.ranga() == 'alpinista'}">alpinista</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="poziomZaawansowania" class="form-label">Poziom zaawansowania</label>
+                        <select id="poziomZaawansowania" name="poziomZaawansowania" class="form-select" data-required="true">
+                            <option value="początkujący" th:selected="${uzytkownik.poziomZaawansowania() == 'początkujący'}">początkujący</option>
+                            <option value="średni" th:selected="${uzytkownik.poziomZaawansowania() == 'średni'}">średni</option>
+                            <option value="zaawansowany" th:selected="${uzytkownik.poziomZaawansowania() == 'zaawansowany'}">zaawansowany</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="nrPolisyNnw" class="form-label">Nr polisy NNW (opcjonalnie)</label>
+                        <input type="text" id="nrPolisyNnw" name="nrPolisyNnw" class="form-control"
+                               maxlength="30" th:value="${uzytkownik.nrPolisyNnw()}">
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset id="przewodnik-fields" class="border rounded p-3 mb-3 bg-light">
+                <legend class="float-none w-auto px-2 fs-6 fw-semibold mb-2">Dane przewodnika</legend>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label for="nrLicencji" class="form-label">Numer licencji</label>
+                        <input type="text" id="nrLicencji" name="nrLicencji" class="form-control"
+                               maxlength="30" data-required="true" th:value="${uzytkownik.nrLicencji()}">
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="dataWaznosciLicencji" class="form-label">Data ważności licencji</label>
+                        <input type="date" id="dataWaznosciLicencji" name="dataWaznosciLicencji" class="form-control"
+                               data-required="true" th:value="${dataWaznosciLicencji}">
+                    </div>
+                    <div class="col-12">
+                        <label for="jezykiObce" class="form-label">Języki obce</label>
+                        <input type="text" id="jezykiObce" name="jezykiObce" class="form-control"
+                               maxlength="100" data-required="true" placeholder="np. angielski, niemiecki"
+                               th:value="${uzytkownik.jezykiObce()}">
+                    </div>
+                </div>
+            </fieldset>
+
+            <hr class="my-4">
+
+            <h2 class="h5 mb-2" th:text="${editing} ? 'Zmiana hasła (opcjonalna)' : 'Hasło'">Hasło</h2>
+            <p class="form-text mt-0 mb-3" th:if="${editing}">
+                Pozostaw oba pola puste, aby zachować obecne hasło użytkownika.
+            </p>
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <label for="password" class="form-label"
+                           th:text="${editing} ? 'Nowe hasło' : 'Hasło'">Hasło</label>
+                    <input type="password" id="password" name="password" class="form-control"
+                           minlength="8" maxlength="72" autocomplete="new-password"
+                           th:required="${!editing}">
+                    <div class="form-text">8–72 znaków.</div>
+                </div>
+                <div class="col-sm-6">
+                    <label for="passwordConfirm" class="form-label"
+                           th:text="${editing} ? 'Powtórz nowe hasło' : 'Powtórz hasło'">Powtórz hasło</label>
+                    <input type="password" id="passwordConfirm" name="passwordConfirm" class="form-control"
+                           minlength="8" maxlength="72" autocomplete="new-password"
+                           th:required="${!editing}">
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 mt-4">
+                <button type="submit" class="btn btn-green"
+                        th:text="${editing} ? 'Zapisz zmiany' : 'Dodaj użytkownika'">Zapisz</button>
+                <a th:href="@{/panel/uzytkownicy}" class="btn btn-outline-secondary">Anuluj</a>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+    (function () {
+        const select = document.getElementById('typProfilu');
+        const wspinaczBox = document.getElementById('wspinacz-fields');
+        const przewodnikBox = document.getElementById('przewodnik-fields');
+
+        function toggleSection(section, active) {
+            section.classList.toggle('d-none', !active);
+            section.querySelectorAll('input, select').forEach(function (el) {
+                el.disabled = !active;
+                if (el.dataset.required === 'true') {
+                    el.required = active;
+                }
+            });
+        }
+
+        function update() {
+            toggleSection(wspinaczBox, select.value === 'WSPINACZ');
+            toggleSection(przewodnikBox, select.value === 'PRZEWODNIK');
+        }
+
+        select.addEventListener('change', update);
+        update();
+    })();
+</script>
+<script th:src="@{/js/user-form.js}"></script>
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

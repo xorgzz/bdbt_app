@@ -12,7 +12,7 @@
 	<div class="container" style="max-width: 560px;">
 		<h1 class="h3 mb-4 text-center">Rejestracja</h1>
 
-		<div class="alert alert-danger" th:if="${errors != null}">
+		<div class="alert alert-danger" th:if="${errors != null and !#lists.isEmpty(errors)}">
 			<ul class="mb-0">
 				<li th:each="e : ${errors}" th:text="${e}">błąd</li>
 			</ul>
@@ -34,7 +34,8 @@
 				<div class="col-sm-6">
 					<label for="username" class="form-label">Login</label>
 					<input type="text" id="username" name="username" class="form-control"
-					       minlength="3" maxlength="30" autocomplete="username" required th:value="${username}">
+					       minlength="3" maxlength="30" autocomplete="username"
+					       data-username-check required th:value="${username}">
 				</div>
 				<div class="col-sm-6">
 					<label for="gender" class="form-label">Płeć</label>
@@ -47,12 +48,18 @@
 				<div class="col-sm-7">
 					<label for="email" class="form-label">E-mail</label>
 					<input type="email" id="email" name="email" class="form-control"
-					       maxlength="100" autocomplete="email" required th:value="${email}">
+					       maxlength="100" autocomplete="email" placeholder="np. jan@domena.pl"
+					       pattern="[^@\s]+@[^@\s]+\.[^@\s]{2,}"
+					       title="Podaj adres e-mail w formacie nazwa@domena (np. jan@domena.pl)."
+					       data-email-check required th:value="${email}">
 				</div>
 				<div class="col-sm-5">
 					<label for="phone" class="form-label">Telefon</label>
 					<input type="tel" id="phone" name="phone" class="form-control"
-					       maxlength="15" autocomplete="tel" required th:value="${phone}">
+					       inputmode="tel" maxlength="17" autocomplete="tel"
+					       placeholder="+48 123 456 789"
+					       data-phone-format required th:value="${phone}">
+					<div class="form-text">9–13 znaków (cyfry lub +).</div>
 				</div>
 				<div class="col-sm-6">
 					<label for="password" class="form-label">Hasło</label>
@@ -73,6 +80,7 @@
 	</div>
 </main>
 
+<script th:src="@{/js/user-form.js}"></script>
 <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
 </body>
 </html>

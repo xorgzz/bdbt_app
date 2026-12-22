@@ -1,8 +1,8 @@
 package bdbt.controller;
 
+import bdbt.util.UserValidation;
 import java.util.ArrayList;
 import java.util.List;
-
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -29,21 +29,48 @@ public class RegisterController {
     }
 
     @PostMapping("/register")
-    public String submit(@RequestParam String firstName,
-                         @RequestParam String lastName,
-                         @RequestParam String username,
-                         @RequestParam String gender,
-                         @RequestParam String email,
-                         @RequestParam String phone,
-                         @RequestParam String password,
-                         @RequestParam String passwordConfirm,
+    public String submit(@RequestParam(defaultValue = "") String firstName,
+                         @RequestParam(defaultValue = "") String lastName,
+                         @RequestParam(defaultValue = "") String username,
+                         @RequestParam(defaultValue = "") String gender,
+                         @RequestParam(defaultValue = "") String email,
+                         @RequestParam(defaultValue = "") String phone,
+                         @RequestParam(defaultValue = "") String password,
+                         @RequestParam(defaultValue = "") String passwordConfirm,
                          Model model) {
 
+        String cFirstName = firstName.trim();
+        String cLastName = lastName.trim();
+        String cUsername = username.trim();
+        String cGender = gender.trim();
+        String cEmail = email.trim();
+        String cPhone = UserValidation.normalizePhone(phone);
+
         List<String> errors = new ArrayList<>();
-        if (username.length() < 3 || username.length() > 30) errors.add("Login musi mieć 3–30 znaków.");
-        if (!gender.equals("K") && !gender.equals("M")) errors.add("Wybierz płeć.");
-        if (password.length() < 8 || password.length() > 72) errors.add("Hasło musi mieć 8–72 znaków.");
-        if (!password.equals(passwordConfirm)) errors.add("Hasła się różnią.");
+        if (cFirstName.isEmpty() || cFirstName.length() > 50) {
+            errors.add("Imię jest wymagane i może mieć maksymalnie 50 znaków.");
+        }
+        if (cLastName.isEmpty() || cLastName.length() > 60) {
+            errors.add("Nazwisko jest wymagane i może mieć maksymalnie 60 znaków.");
+        }
+        if (!UserValidation.isValidUsername(cUsername)) {
+            errors.add("Login musi mieć 3–30 znaków (litery, cyfry, ., _ lub -).");
+        }
+        if (!cGender.equals("K") && !cGender.equals("M")) {
+            errors.add("Wybierz płeć.");
+        }
+        if (!UserValidation.isValidEmail(cEmail)) {
+            errors.add("Podaj poprawny adres e-mail w formacie nazwa@domena (np. jan@domena.pl).");
+        }
+        if (!UserValidation.isValidPhone(cPhone)) {
+            errors.add("Numer telefonu musi mieć od 9 do 13 znaków (wyłącznie cyfry lub + na początku).");
+        }
+        if (password.length() < 8 || password.length() > 72) {
+            errors.add("Hasło musi mieć 8–72 znaków.");
+        }
+        if (!password.equals(passwordConfirm)) {
+            errors.add("Hasła się różnią.");
+        }
 
         if (errors.isEmpty()) {
             try {
@@ -52,7 +79,7 @@ public class RegisterController {
                       (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla)
                     VALUES (seq_uzytkownicy.NEXTVAL, ?, ?, ?, ?, ?, ?, ?)
                     """,
-                    username, email, phone, firstName, lastName, gender, encoder.encode(password));
+                    cUsername, cEmail, cPhone, cFirstName, cLastName, cGender, encoder.encode(password));
                 return "redirect:/login?registered";
             } catch (DuplicateKeyException e) {
                 errors.add("Login, e-mail lub telefon jest już zajęty.");
@@ -60,12 +87,12 @@ public class RegisterController {
         }
 
         model.addAttribute("errors", errors);
-        model.addAttribute("firstName", firstName);
-        model.addAttribute("lastName", lastName);
-        model.addAttribute("username", username);
-        model.addAttribute("gender", gender);
-        model.addAttribute("email", email);
-        model.addAttribute("phone", phone);
+        model.addAttribute("firstName", cFirstName);
+        model.addAttribute("lastName", cLastName);
+        model.addAttribute("username", cUsername);
+        model.addAttribute("gender", cGender);
+        model.addAttribute("email", cEmail);
+        model.addAttribute("phone", UserValidation.formatPhone(cPhone));
         return "register";
     }
 }

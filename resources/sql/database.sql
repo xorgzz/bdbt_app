@@ -197,13 +197,19 @@ CREATE TABLE Uzytkownicy
      imie           VARCHAR2 (50)  NOT NULL , 
      nazwisko       VARCHAR2 (60)  NOT NULL , 
      plec           CHAR (1)  NOT NULL , 
-     hash_hasla     CHAR (64)  NOT NULL 
+     hash_hasla     VARCHAR2 (72)  NOT NULL , 
+     rola           VARCHAR2 (10) DEFAULT 'USER'  NOT NULL 
     ) 
 ;
 
 ALTER TABLE Uzytkownicy 
     ADD 
     CHECK (Plec in ('M', 'K')) 
+;
+
+ALTER TABLE Uzytkownicy 
+    ADD CONSTRAINT uzytkownik_rola_CK 
+    CHECK (rola IN ('USER', 'ADMIN')) 
 ;
 
 ALTER TABLE Uzytkownicy 

@@ -27,7 +27,7 @@ INSERT INTO Lokalizacje (nr_lokalizacji, dolina_lub_rejon, gmina_lub_miejscowosc
 INSERT INTO Lokalizacje (nr_lokalizacji, dolina_lub_rejon, gmina_lub_miejscowosc, szerokosc_geogr, dlugosc_geogr) VALUES (9, 'Mengusowska Dolina', 'Štrbské Pleso', 49.174, 20.075);
 INSERT INTO Lokalizacje (nr_lokalizacji, dolina_lub_rejon, gmina_lub_miejscowosc, szerokosc_geogr, dlugosc_geogr) VALUES (10, 'Dolina Ötztal', 'Sölden', 46.966, 11.007);
 
--- Uzytkownicy (25)
+-- Uzytkownicy (27)
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (1, 'Anna_T', 'Anna_T@klub.local', '+48120000001', 'Anna', 'Testowa', 'K', '01f1cb72f08631bb247699037b43aaff462aeef0a1daa5acf2ab1a3bddeea5d1');
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (2, 'Jan_P', 'Jan_P@klub.local', '+48120000002', 'Jan', 'Przykładny', 'M', 'a4101522cba49f3e51005ac939125e81bac05a20c5fa4a82e43f6a2959b3581a');
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (3, 'Maria_F', 'Maria_F@klub.local', '+48120000003', 'Maria', 'Fikcyjna', 'K', '95408fee0256b6c793765dfbac55bd19debfcc3c66bd3d09f016990d61656bb0');
@@ -53,6 +53,9 @@ INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, naz
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (23, 'Maria_F1', 'Maria_F1@klub.local', '+48120000023', 'Maria', 'Fikcyjna', 'K', '6c971c43a6d505a5d9d284f9b91962c96eedd014a46e988ab001565e9d6afef6');
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (24, 'Piotr_D1', 'Piotr_D1@klub.local', '+48120000024', 'Piotr', 'Demowy', 'M', '94e1c3be04038d3c2a9e5b539955c45d942c27d4b6f50b2a11c454c2a881b868');
 INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla) VALUES (25, 'Zofia_P1', 'Zofia_P1@klub.local', '+48120000025', 'Zofia', 'Próbna', 'K', 'd769eb8c1aff3acba38e7b489ee7578f37de919a2b29776706f073c8f5ba08ad');
+-- Konta do logowania (hasło: pass, BCrypt)
+INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla, rola) VALUES (26, 'admin', 'admin@klub.local', '+48120000026', 'Admin', 'Systemowy', 'M', '$2a$10$Obassrbip604L5UY2eexbuhww7ZXkLfMTlTEooWVmHwKGFQdvKoyi', 'ADMIN');
+INSERT INTO Uzytkownicy (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla, rola) VALUES (27, 'pawel', 'pawel@klub.local', '+48120000027', 'Paweł', 'Wspinacz', 'M', '$2a$10$QXrxhc/SDtHyPu050WJk4esprExtK8yKMbHaL09Aa5M.85LLNc/UC', 'USER');
 
 -- Przewodnicy (5)
 INSERT INTO Przewodnicy (nr_uzytkownika, nr_licencji, data_waznosci_licencji, jezyki_obce) VALUES (1, 'TEST-LIC-0001', DATE '2027-09-28', 'niemiecki, angielski');
@@ -61,7 +64,7 @@ INSERT INTO Przewodnicy (nr_uzytkownika, nr_licencji, data_waznosci_licencji, je
 INSERT INTO Przewodnicy (nr_uzytkownika, nr_licencji, data_waznosci_licencji, jezyki_obce) VALUES (4, 'TEST-LIC-0004', DATE '2028-06-24', 'angielski');
 INSERT INTO Przewodnicy (nr_uzytkownika, nr_licencji, data_waznosci_licencji, jezyki_obce) VALUES (5, 'TEST-LIC-0005', DATE '2028-09-22', 'angielski');
 
--- Wspinacze (15)
+-- Wspinacze (16)
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (6, 'nowicjusz', 'NNW-TEST-00006', 'średni');
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (7, 'nowicjusz', 'NNW-TEST-00007', 'zaawansowany');
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (8, 'turysta', NULL, 'początkujący');
@@ -77,6 +80,7 @@ INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowani
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (18, 'alpinista', 'NNW-TEST-00018', 'początkujący');
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (19, 'nowicjusz', 'NNW-TEST-00019', 'zaawansowany');
 INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (20, 'taternik', NULL, 'zaawansowany');
+INSERT INTO Wspinacze (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania) VALUES (27, 'nowicjusz', 'NNW-PAWEL-001', 'średni');
 
 -- Srodki_Transportu (4)
 INSERT INTO Srodki_Transportu (nr_transportu, nazwa_transportu) VALUES (1, 'Autokar');
@@ -246,5 +250,5 @@ ALTER SEQUENCE seq_schroniska RESTART START WITH 9;
 ALTER SEQUENCE seq_srodki_transportu RESTART START WITH 5;
 ALTER SEQUENCE seq_szczyty RESTART START WITH 16;
 ALTER SEQUENCE seq_trasy RESTART START WITH 11;
-ALTER SEQUENCE seq_uzytkownicy RESTART START WITH 26;
+ALTER SEQUENCE seq_uzytkownicy RESTART START WITH 28;
 ALTER SEQUENCE seq_wyjazdy RESTART START WITH 9;

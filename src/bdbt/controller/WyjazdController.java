@@ -1,16 +1,15 @@
 package bdbt.controller;
 
-
+import bdbt.model.Wyjazd;
+import bdbt.repository.WyjazdRepository;
+import bdbt.repository.WyjazdRepository.WynikZapisu;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import bdbt.model.Wyjazd;
-import bdbt.repository.WyjazdRepository;
-import bdbt.repository.WyjazdRepository.WynikZapisu;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class WyjazdController {
+
     private final WyjazdRepository repo;
 
     public WyjazdController(WyjazdRepository repo) {
@@ -26,8 +26,12 @@ public class WyjazdController {
 
     /** Wyświetla użytkownikowi aktualną listę dostępnych wyjazdów. */
     @GetMapping("/wyjazdy")
-    public String lista(Model model) {
+    public String lista(Model model, Principal principal, Authentication authentication) {
+        boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
         model.addAttribute("wyjazdy", repo.findAll());
+        model.addAttribute("zapisaneWyjazdy", repo.findZapisaneWyjazdy(principal.getName()));
+        model.addAttribute("isAdmin", isAdmin);
         return "wyjazdy";
     }
 
@@ -35,16 +39,18 @@ public class WyjazdController {
     @GetMapping("/admin/wyjazdy")
     public String panelAdmina(Model model) {
         model.addAttribute("wyjazdy", repo.findAll());
+        model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
         return "admin/wyjazdy";
     }
 
-    /** Wyświetla formularz edycji wskazanego wyjazdu albo wraca do panelu, gdy go nie ma. */
+    /** Wyświetla formularz edycji wskazanego wyjazdu oraz listę jego uczestników. */
     @GetMapping("/admin/wyjazdy/{nr}/edytuj")
     public String formularzEdycji(@PathVariable int nr, Model model,
                                    RedirectAttributes redirect) {
         return repo.findByNr(nr)
                 .map(wyjazd -> {
                     model.addAttribute("wyjazd", wyjazd);
+                    model.addAttribute("uczestnicy", repo.findUczestnicy(nr));
                     return "admin/edytuj-wyjazd";
                 })
                 .orElseGet(() -> {
@@ -62,11 +68,17 @@ public class WyjazdController {
         List<String> errors = walidujWyjazd(nazwa, cel, od, doDnia, cena);
         if (!errors.isEmpty()) {
             model.addAttribute("wyjazdy", repo.findAll());
+            model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
             model.addAttribute("errors", errors);
             return "admin/wyjazdy";
         }
 
-        repo.dodaj(nazwa.trim(), cel.trim(), od, doDnia, cena);
+        if (!repo.dodaj(nazwa.trim(), cel.trim(), od, doDnia, cena)) {
+            model.addAttribute("wyjazdy", repo.findAll());
+            model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
+            model.addAttribute("errors", List.of("Brak środków transportu w bazie danych (tabela Srodki_Transportu)."));
+            return "admin/wyjazdy";
+        }
         return "redirect:/admin/wyjazdy";
     }
 
@@ -82,6 +94,7 @@ public class WyjazdController {
         List<String> errors = walidujWyjazd(nazwa, cel, od, doDnia, cena);
         if (!errors.isEmpty()) {
             model.addAttribute("wyjazd", new Wyjazd(nr, nazwa, cel, od, doDnia, cena));
+            model.addAttribute("uczestnicy", repo.findUczestnicy(nr));
             model.addAttribute("errors", errors);
             return "admin/edytuj-wyjazd";
         }
@@ -103,6 +116,31 @@ public class WyjazdController {
             case BRAK_WYJAZDU -> redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
         }
         return "redirect:/wyjazdy";
+    }
+
+    /** Wypisuje zalogowanego użytkownika z wyjazdu i przekazuje wynik do widoku. */
+    @PostMapping("/wyjazdy/{nr}/wypisz")
+    public String wypisz(@PathVariable int nr, Principal principal,
+                         RedirectAttributes redirect) {
+        if (repo.wypisz(nr, principal.getName())) {
+            redirect.addFlashAttribute("komunikat", "Wypisano z wyjazdu.");
+        } else {
+            redirect.addFlashAttribute("komunikat", "Nie byłeś zapisany na ten wyjazd.");
+        }
+        return "redirect:/wyjazdy";
+    }
+
+    /** Usuwa wskazanego użytkownika z listy uczestników wyjazdu i wraca na podstronę wyjazdu. */
+    @PostMapping("/admin/wyjazdy/{nr}/uczestnicy/usun")
+    public String usunUczestnika(@PathVariable int nr,
+                                 @RequestParam String username,
+                                 RedirectAttributes redirect) {
+        if (repo.wypisz(nr, username)) {
+            redirect.addFlashAttribute("komunikat", "Usunięto użytkownika " + username + " z wyjazdu.");
+        } else {
+            redirect.addFlashAttribute("komunikat", "Nie znaleziono takiego zapisu na wyjazd.");
+        }
+        return "redirect:/admin/wyjazdy/" + nr + "/edytuj";
     }
 
     /** Usuwa wyjazd wraz z jego zapisami uczestników. */
