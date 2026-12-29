@@ -1,10 +1,11 @@
 package bdbt.controller;
 
+import bdbt.dao.UzytkownikDao;
+import bdbt.model.Uzytkownik;
 import bdbt.util.UserValidation;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -15,11 +16,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Controller
 public class RegisterController {
 
-    private final JdbcTemplate jdbc;
+    private final UzytkownikDao dao;
     private final PasswordEncoder encoder;
 
-    public RegisterController(JdbcTemplate jdbc, PasswordEncoder encoder) {
-        this.jdbc = jdbc;
+    public RegisterController(UzytkownikDao dao, PasswordEncoder encoder) {
+        this.dao = dao;
         this.encoder = encoder;
     }
 
@@ -74,12 +75,10 @@ public class RegisterController {
 
         if (errors.isEmpty()) {
             try {
-                jdbc.update("""
-                    INSERT INTO Uzytkownicy
-                      (nr_uzytkownika, username, email, nr_telefonu, imie, nazwisko, plec, hash_hasla)
-                    VALUES (seq_uzytkownicy.NEXTVAL, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    cUsername, cEmail, cPhone, cFirstName, cLastName, cGender, encoder.encode(password));
+                Uzytkownik user = new Uzytkownik(
+                        0, cUsername, cEmail, cPhone, cFirstName, cLastName, cGender,
+                        "USER", Uzytkownik.PROFIL_BRAK, null, null, null, null, null, null);
+                dao.create(user, encoder.encode(password));
                 return "redirect:/login?registered";
             } catch (DuplicateKeyException e) {
                 errors.add("Login, e-mail lub telefon jest już zajęty.");
