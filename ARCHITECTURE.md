@@ -248,13 +248,12 @@ Błędy dzielą się na trzy rodzaje, każdy ma własne miejsce obsługi.
 
 ### Strony błędów
 
-- Wyłączamy Whitelabel (`server.error.whitelabel.enabled=false`)
-  i mapujemy `/error` na kontroler dobierający szablon do kodu HTTP:
-  `errors/403`, `errors/404`, `errors/500`, `errors/other`
-  (zgodnie z materiałami prowadzącego). `/error` jest dostępne dla wszystkich.
-- Wszystkie szablony błędów używają wspólnych fragmentów `head` i `header`,
-  więc wyglądają jak reszta aplikacji. Wygląd robi kolega, a backend dostarcza
-  do szablonu `status` i `message`.
+- Spring Boot obsługuje `/error` domyślnym kontrolerem błędów i renderuje
+  `resources/templates/error.html`; nie dodajemy własnego kontrolera ani
+  konfiguracji błędów. Szablon pokazuje bezpieczny opis dla błędów bazy
+  przekazany przez advice albo ogólny opis zależny od kodu HTTP.
+- Strona błędu używa wspólnych fragmentów `head` i `header` i nie wyświetla
+  wyjątków, komunikatów SQL ani śladów stosu.
 - **403:** komunikat „Aby wyświetlić stronę, zaloguj się z odpowiednimi
   uprawnieniami.” oraz przyciski „Wróć do panelu” i „Zaloguj się”.
 - **Gość na stronie chronionej:** przekierowanie na `/login` (domyślne
@@ -262,18 +261,29 @@ Błędy dzielą się na trzy rodzaje, każdy ma własne miejsce obsługi.
 
 ### Błędy bazy danych
 
-Wyjątki JDBC przechwytujemy centralnie w `@ControllerAdvice`, żeby nie
-powtarzać `try/catch` w każdym kontrolerze:
+`DatabaseExceptionAdvice` przechwytuje nieobsłużone `DataAccessException`
+w kontrolerach i renderuje `error.html`. Znane ograniczenia mają ogólne,
+bezpieczne komunikaty; inne błędy są logowane ze szczegółami po stronie serwera
+i zwracają stronę 500. Błędy formularzy pozostają lokalne tylko tam, gdzie
+kontroler musi zachować wprowadzone wartości lub istniejący przepływ PRG:
 
 | Wyjątek / kod Oracle | Znaczenie | Reakcja |
 |---|---|---|
-| `DuplicateKeyException` (ORA-00001) | naruszenie UNIQUE | komunikat w formularzu: „Login, e-mail lub telefon jest już zajęty” |
-| ORA-02292 | usuwany rekord ma rekordy podrzędne | strona `errors/powiazania`: „Nie można usunąć, rekord jest powiązany z innymi danymi” + przycisk powrotu |
-| ORA-02290 (CHECK) | niepoprawna wartość | komunikat w formularzu |
-| pozostałe `DataAccessException` | awaria bazy | strona 500 + wpis w logu |
+| ORA-00001 | naruszenie UNIQUE | formularze rejestracji/użytkownika zachowują własny komunikat duplikatu; pozostałe przypadki: strona 409 |
+| ORA-02292 | usuwany rekord ma rekordy podrzędne | lokalny komunikat PRG przy usuwaniu użytkownika; w pozostałych przypadkach strona 409 |
+| ORA-02291 | wskazany rekord nadrzędny nie istnieje | formularz wyjazdu wraca z wartościami i komunikatem; poza formularzem strona 409 |
+| ORA-02290 (CHECK) | naruszenie reguły bazy | formularz panelu użytkowników/wyjazdu zachowuje wartości; poza formularzem strona 400 |
+| inne `DataAccessException`, w tym nieprzypisane ORA-01400/01438/12899 | błąd bazy lub nieprzypisywalne ograniczenie | log po stronie serwera i bezpieczna strona 500 |
 
-Aby odróżnić przypadki, DAO przekazuje wyjątek dalej, a handler sprawdza
-kod błędu Oracle (`SQLException.getErrorCode()`).
+Kod Oracle jest odczytywany z łańcucha przyczyn `SQLException`. Komunikaty
+użytkownika nie zawierają treści wyjątku ani nazw zapytań/ograniczeń.
+
+### Walidacja ceny wyjazdu
+
+Cena jest sprawdzana po stronie serwera w zakresie kolumny `Wyjazdy.cena`
+(`NUMBER(10,2)`): jest nieujemna, nie przekracza `99 999 999,99` i nie wymaga
+zaokrąglenia do dwóch miejsc dziesiętnych. Formularze deklarują ten sam limit
+HTML, ale walidacja serwerowa pozostaje rozstrzygająca.
 
 ### Komunikaty o powodzeniu
 

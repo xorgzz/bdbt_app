@@ -20,7 +20,9 @@
 			<span th:case="*">Wystąpił błąd</span>
 		</h1>
 
-		<p class="mt-3 text-muted" th:switch="${status}">
+		<p class="mt-3 text-muted" th:if="${databaseErrorMessage != null}"
+		   th:text="${databaseErrorMessage}">Wystąpił błąd.</p>
+		<p class="mt-3 text-muted" th:unless="${databaseErrorMessage != null}" th:switch="${status}">
 			<span th:case="403">Nie masz uprawnień do wyświetlenia tej strony.</span>
 			<span th:case="404">Strona, której szukasz, nie istnieje lub została przeniesiona.</span>
 			<span th:case="418">Serwer odmawia zaparzenia kawy, bo jest czajniczkiem. ☕</span>

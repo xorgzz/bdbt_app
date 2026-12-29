@@ -3,12 +3,15 @@ package bdbt.controller;
 import bdbt.model.Wyjazd;
 import bdbt.repository.WyjazdRepository;
 import bdbt.repository.WyjazdRepository.WynikZapisu;
+import bdbt.util.OracleErrorCode;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.security.Principal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,6 +23,7 @@ public class WyjazdController {
 
     private static final List<String> POZIOMY_TRUDNOSCI =
             List.of("łatwa", "średnia", "trudna");
+    private static final BigDecimal MAX_CENA = new BigDecimal("99999999.99");
 
     private final WyjazdRepository repo;
 
@@ -86,11 +90,21 @@ public class WyjazdController {
                     poziomTrudnosci, nrTransportu, nrPrzewodnika);
             return "admin/wyjazdy";
         }
-        if (!repo.dodaj(trip.nazwa().trim(), trip.cel().trim(), trip.od(), trip.doDnia(),
-                trip.cena(), cleanOptional(opis), poziomTrudnosci, trip.nrPrzewodnika(),
-                trip.nrTransportu())) {
-            przygotujPanel(model, List.of("Nie udało się dodać wyjazdu."), nazwa, cel, od,
-                    doDnia, cena, opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
+        try {
+            if (!repo.dodaj(trip.nazwa().trim(), trip.cel().trim(), trip.od(), trip.doDnia(),
+                    trip.cena(), cleanOptional(opis), poziomTrudnosci, trip.nrPrzewodnika(),
+                    trip.nrTransportu())) {
+                przygotujPanel(model, List.of("Nie udało się dodać wyjazdu."), nazwa, cel, od,
+                        doDnia, cena, opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
+                return "admin/wyjazdy";
+            }
+        } catch (DataAccessException e) {
+            String error = tripDatabaseError(e);
+            if (error == null) {
+                throw e;
+            }
+            przygotujPanel(model, List.of(error), nazwa, cel, od, doDnia, cena, opis,
+                    poziomTrudnosci, nrTransportu, nrPrzewodnika);
             return "admin/wyjazdy";
         }
         return "redirect:/admin/wyjazdy";
@@ -122,10 +136,20 @@ public class WyjazdController {
                     opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
             return "admin/edytuj-wyjazd";
         }
-        if (!repo.aktualizuj(nr, trip.nazwa().trim(), trip.cel().trim(), trip.od(),
-                trip.doDnia(), trip.cena(), cleanOptional(opis), poziomTrudnosci,
-                trip.nrPrzewodnika(), trip.nrTransportu())) {
-            redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+        try {
+            if (!repo.aktualizuj(nr, trip.nazwa().trim(), trip.cel().trim(), trip.od(),
+                    trip.doDnia(), trip.cena(), cleanOptional(opis), poziomTrudnosci,
+                    trip.nrPrzewodnika(), trip.nrTransportu())) {
+                redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+            }
+        } catch (DataAccessException e) {
+            String error = tripDatabaseError(e);
+            if (error == null) {
+                throw e;
+            }
+            przygotujEdycje(model, nr, existing, List.of(error), nazwa, cel, od, doDnia,
+                    cena, opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
+            return "admin/edytuj-wyjazd";
         }
         return "redirect:/admin/wyjazdy";
     }
@@ -210,10 +234,12 @@ public class WyjazdController {
             if (cena.isBlank()) {
                 errors.add("Cena jest wymagana.");
             } else {
-                price = new BigDecimal(cena);
+                price = new BigDecimal(cena).setScale(2, RoundingMode.UNNECESSARY);
             }
         } catch (NumberFormatException e) {
             errors.add("Podaj prawidłową cenę.");
+        } catch (ArithmeticException e) {
+            errors.add("Cena może mieć maksymalnie dwa miejsca po przecinku.");
         }
         Integer guide = parseOptionalInteger(nrPrzewodnika, "Przewodnik", errors);
         Integer transport = parseOptionalInteger(nrTransportu, "Środek transportu", errors);
@@ -235,6 +261,9 @@ public class WyjazdController {
         }
         if (trip.cena() != null && trip.cena().signum() < 0) {
             errors.add("Cena nie może być ujemna.");
+        }
+        if (trip.cena() != null && trip.cena().compareTo(MAX_CENA) > 0) {
+            errors.add("Cena nie może przekraczać 99 999 999,99 zł.");
         }
         if (trip.opis() != null && trip.opis().length() > 800) {
             errors.add("Opis może mieć maksymalnie 800 znaków.");
@@ -281,6 +310,15 @@ public class WyjazdController {
 
     private static String cleanOptional(String value) {
         return value.isBlank() ? null : value.trim();
+    }
+
+    private static String tripDatabaseError(DataAccessException exception) {
+        return switch (OracleErrorCode.from(exception)) {
+            case 1 -> "Nie można zapisać wyjazdu, ponieważ narusza unikalność danych.";
+            case 2291 -> "Wybrany przewodnik lub środek transportu nie jest już dostępny. Odśwież formularz.";
+            case 2290 -> "Jedna z wprowadzonych wartości nie spełnia wymagań.";
+            default -> null;
+        };
     }
 
     private void przygotujPanel(Model model, List<String> errors, String nazwa, String cel,

@@ -2,9 +2,9 @@ package bdbt.controller;
 
 import bdbt.dao.UzytkownikDao;
 import bdbt.model.Uzytkownik;
+import bdbt.util.OracleErrorCode;
 import bdbt.util.UserValidation;
 import java.security.Principal;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -106,7 +106,11 @@ public class AdminUzytkownikController {
             } catch (DuplicateKeyException e) {
                 errors.add(formatDuplicateError(e));
             } catch (DataIntegrityViolationException e) {
-                errors.add(formatIntegrityError(e, false));
+                if (OracleErrorCode.from(e) == 2290) {
+                    errors.add("Jedna z wprowadzonych wartości nie spełnia wymagań bazy danych.");
+                } else {
+                    throw e;
+                }
             }
         }
 
@@ -176,7 +180,14 @@ public class AdminUzytkownikController {
             } catch (DuplicateKeyException e) {
                 errors.add(formatDuplicateError(e));
             } catch (DataIntegrityViolationException e) {
-                errors.add(formatIntegrityError(e, true));
+                int oracleCode = OracleErrorCode.from(e);
+                if (oracleCode == 2292) {
+                    errors.add("Nie można zmienić typu profilu z przewodnika, ponieważ ten użytkownik jest przypisany do wyjazdów.");
+                } else if (oracleCode == 2290) {
+                    errors.add("Jedna z wprowadzonych wartości nie spełnia wymagań bazy danych.");
+                } else {
+                    throw e;
+                }
             }
         }
 
@@ -204,14 +215,14 @@ public class AdminUzytkownikController {
                 redirect.addFlashAttribute("blad", "Nie udało się usunąć użytkownika.");
             }
         } catch (DataIntegrityViolationException e) {
-            if (extractOracleErrorCode(e) == 2292) {
+            if (OracleErrorCode.from(e) == 2292) {
                 redirect.addFlashAttribute(
                         "blad",
                         "Nie można usunąć użytkownika „" + found.get().username()
                                 + "”, ponieważ jest powiązany z innymi danymi (wyjazdy, posty, komentarze lub zdobyte szczyty)."
                 );
             } else {
-                redirect.addFlashAttribute("blad", "Nie udało się usunąć użytkownika z powodu naruszenia spójności danych.");
+                throw e;
             }
         }
         return "redirect:/panel/uzytkownicy";
@@ -359,27 +370,4 @@ public class AdminUzytkownikController {
         return "Login, e-mail, telefon lub numer licencji jest już zajęty.";
     }
 
-    /** Converts known Oracle integrity errors into form messages. */
-    private String formatIntegrityError(DataIntegrityViolationException e, boolean editing) {
-        int code = extractOracleErrorCode(e);
-        if (code == 2292 && editing) {
-            return "Nie można zmienić typu profilu z przewodnika, ponieważ ten użytkownik jest przypisany do wyjazdów.";
-        }
-        if (code == 2290) {
-            return "Jedna z wprowadzonych wartości nie spełnia wymagań bazy danych.";
-        }
-        return "Nie udało się zapisać użytkownika z powodu naruszenia ograniczeń bazy danych.";
-    }
-
-    /** Finds the Oracle error code in the wrapped SQL exception chain. */
-    private int extractOracleErrorCode(Throwable ex) {
-        Throwable current = ex;
-        while (current != null) {
-            if (current instanceof SQLException sqlException) {
-                return sqlException.getErrorCode();
-            }
-            current = current.getCause();
-        }
-        return -1;
-    }
 }
