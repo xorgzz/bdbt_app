@@ -1,8 +1,8 @@
 package bdbt.controller;
 
-import bdbt.dao.CommentDao;
+import bdbt.dao.KomentarzDao;
 import bdbt.dao.PostDao;
-import bdbt.model.Comment;
+import bdbt.model.Komentarz;
 import bdbt.model.Post;
 import java.security.Principal;
 import java.util.ArrayList;
@@ -21,8 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 
 /**
- * Handles post and comment pages and form submissions.
- * Uses the authenticated username for every owner-scoped operation.
+ * Handles post pages and comments; owner-scoped changes use the authenticated username.
  */
 @Controller
 public class PostController {
@@ -31,95 +30,89 @@ public class PostController {
     private static final int MAX_IMAGE_PATH_LENGTH = 300;
 
     private final PostDao postDao;
-    private final CommentDao commentDao;
+    private final KomentarzDao komentarzDao;
 
-    /** Creates the controller with the DAOs used for posts and comments. */
-    public PostController(PostDao postDao, CommentDao commentDao) {
+    public PostController(PostDao postDao, KomentarzDao komentarzDao) {
         this.postDao = postDao;
-        this.commentDao = commentDao;
+        this.komentarzDao = komentarzDao;
     }
 
-    /** Displays all posts and identifies which ones belong to the signed-in user. */
     @GetMapping("/posty")
     public String allPosts(Model model, Principal principal, Authentication authentication) {
         List<Post> posts = postDao.findAll();
         Set<Integer> ownedPostIds = posts.stream()
-                .filter(post -> post.authorUsername().equals(principal.getName()))
+                .filter(post -> post.autorLogin().equals(principal.getName()))
                 .map(Post::id)
                 .collect(Collectors.toSet());
 
         model.addAttribute("posts", posts);
         model.addAttribute("ownedPostIds", ownedPostIds);
         model.addAttribute("isAdmin", hasAdminRole(authentication));
-        return "all-posts";
+        return "posty";
     }
 
-    /** Displays one post, its comments, and ownership information for the view. */
     @GetMapping("/posty/{postId}")
-    public String postAndComments(@PathVariable int postId, Model model,
+    public String postAndKomentarze(@PathVariable int postId, Model model,
                                   Principal principal, Authentication authentication) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         addPostDetailsToModel(post, model, principal.getName(), authentication);
-        return "post-and-comments";
+        return "post-i-komentarze";
     }
 
-    /** Opens an empty post form for creating a post. */
     @GetMapping("/posty/nowy")
     public String newPostForm(Model model) {
-        model.addAttribute("content", "");
-        model.addAttribute("imagePath", "");
+        model.addAttribute("tresc", "");
+        model.addAttribute("sciezkaZdjecia", "");
         model.addAttribute("errors", List.of());
         model.addAttribute("editing", false);
-        return "post-form";
+        return "formularz-posta";
     }
 
-    /** Validates and creates a post for the authenticated user. */
     @PostMapping("/posty")
-    public String createPost(@RequestParam(defaultValue = "") String content,
-                             @RequestParam(required = false) String imagePath,
+    public String createPost(@RequestParam(defaultValue = "") String tresc,
+                             @RequestParam(required = false) String sciezkaZdjecia,
                              Principal principal, Model model,
                              RedirectAttributes redirect) {
-        List<String> errors = validatePost(content, imagePath);
+        List<String> errors = validatePost(tresc, sciezkaZdjecia);
         if (!errors.isEmpty()) {
-            addPostFormValues(model, null, content, imagePath, errors);
-            return "post-form";
+            addPostFormValues(model, null, tresc, sciezkaZdjecia, errors);
+            return "formularz-posta";
         }
 
-        int inserted = postDao.create(content.trim(), cleanImagePath(imagePath), principal.getName());
+        int inserted = postDao.create(
+                tresc.trim(), cleanImagePath(sciezkaZdjecia), principal.getName());
         if (inserted != 1) {
             errors.add("Nie udało się dodać posta dla zalogowanego użytkownika.");
-            addPostFormValues(model, null, content, imagePath, errors);
-            return "post-form";
+            addPostFormValues(model, null, tresc, sciezkaZdjecia, errors);
+            return "formularz-posta";
         }
         redirect.addFlashAttribute("komunikat", "Dodano post.");
         return "redirect:/posty";
     }
 
-    /** Opens the edit form only for the owner of the selected post. */
     @GetMapping("/posty/{postId}/edytuj")
     public String editPostForm(@PathVariable int postId, Principal principal, Model model) {
         Post post = requireOwnedPost(postId, principal.getName());
-        addPostFormValues(model, post.id(), post.content(), post.imagePath(), List.of());
-        return "post-form";
+        addPostFormValues(model, post.id(), post.tresc(), post.sciezkaZdjecia(), List.of());
+        return "formularz-posta";
     }
 
-    /** Validates and updates a post only when it belongs to the authenticated user. */
     @PostMapping("/posty/{postId}/edytuj")
     public String editPost(@PathVariable int postId,
-                           @RequestParam(defaultValue = "") String content,
-                           @RequestParam(required = false) String imagePath,
+                           @RequestParam(defaultValue = "") String tresc,
+                           @RequestParam(required = false) String sciezkaZdjecia,
                            Principal principal, Model model,
                            RedirectAttributes redirect) {
         requireOwnedPost(postId, principal.getName());
-        List<String> errors = validatePost(content, imagePath);
+        List<String> errors = validatePost(tresc, sciezkaZdjecia);
         if (!errors.isEmpty()) {
-            addPostFormValues(model, postId, content, imagePath, errors);
-            return "post-form";
+            addPostFormValues(model, postId, tresc, sciezkaZdjecia, errors);
+            return "formularz-posta";
         }
 
         int updated = postDao.updateOwned(
-                postId, principal.getName(), content.trim(), cleanImagePath(imagePath));
+                postId, principal.getName(), tresc.trim(), cleanImagePath(sciezkaZdjecia));
         if (updated != 1) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
@@ -127,7 +120,6 @@ public class PostController {
         return "redirect:/posty/" + postId;
     }
 
-    /** Deletes a post only if it belongs to the authenticated user. */
     @PostMapping("/posty/{postId}/usun")
     public String deleteOwnPost(@PathVariable int postId, Principal principal,
                                 RedirectAttributes redirect) {
@@ -138,24 +130,23 @@ public class PostController {
         return "redirect:/posty";
     }
 
-    /** Adds a comment to an existing post on behalf of the authenticated user. */
     @PostMapping("/posty/{postId}/komentarze")
-    public String createComment(@PathVariable int postId,
-                                @RequestParam(defaultValue = "") String content,
+    public String createKomentarz(@PathVariable int postId,
+                                @RequestParam(defaultValue = "") String tresc,
                                 Principal principal, Model model,
                                 Authentication authentication,
                                 RedirectAttributes redirect) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        List<String> errors = validateContent(content, "Treść komentarza");
+        List<String> errors = validateContent(tresc, "Treść komentarza");
         if (!errors.isEmpty()) {
             addPostDetailsToModel(post, model, principal.getName(), authentication);
             model.addAttribute("errors", errors);
-            model.addAttribute("commentContent", content);
-            return "post-and-comments";
+            model.addAttribute("komentarzTresc", tresc);
+            return "post-i-komentarze";
         }
 
-        if (commentDao.create(postId, content.trim(), principal.getName()) != 1) {
+        if (komentarzDao.create(postId, tresc.trim(), principal.getName()) != 1) {
             redirect.addFlashAttribute("komunikat", "Nie udało się dodać komentarza.");
         } else {
             redirect.addFlashAttribute("komunikat", "Dodano komentarz.");
@@ -163,62 +154,56 @@ public class PostController {
         return "redirect:/posty/" + postId;
     }
 
-    /** Loads an existing comment into the post view for editing by its author. */
-    @GetMapping("/posty/{postId}/komentarze/{commentId}/edytuj")
-    public String editCommentForm(@PathVariable int postId, @PathVariable int commentId,
+    @GetMapping("/posty/{postId}/komentarze/{komentarzId}/edytuj")
+    public String editKomentarzForm(@PathVariable int postId, @PathVariable int komentarzId,
                                   Principal principal, Model model,
                                   Authentication authentication) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        Comment comment = requireOwnedComment(postId, commentId, principal.getName());
+        Komentarz komentarz = requireOwnedKomentarz(postId, komentarzId, principal.getName());
         addPostDetailsToModel(post, model, principal.getName(), authentication);
-        model.addAttribute("editingCommentId", comment.id());
-        model.addAttribute("commentContent", comment.content());
-        return "post-and-comments";
+        model.addAttribute("editingKomentarzId", komentarz.id());
+        model.addAttribute("komentarzTresc", komentarz.tresc());
+        return "post-i-komentarze";
     }
 
-    /** Validates and updates a comment only when it belongs to the authenticated user. */
-    @PostMapping("/posty/{postId}/komentarze/{commentId}/edytuj")
-    public String editComment(@PathVariable int postId, @PathVariable int commentId,
-                              @RequestParam(defaultValue = "") String content,
+    @PostMapping("/posty/{postId}/komentarze/{komentarzId}/edytuj")
+    public String editKomentarz(@PathVariable int postId, @PathVariable int komentarzId,
+                              @RequestParam(defaultValue = "") String tresc,
                               Principal principal, Model model,
                               Authentication authentication,
                               RedirectAttributes redirect) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        requireOwnedComment(postId, commentId, principal.getName());
-        List<String> errors = validateContent(content, "Treść komentarza");
+        requireOwnedKomentarz(postId, komentarzId, principal.getName());
+        List<String> errors = validateContent(tresc, "Treść komentarza");
         if (!errors.isEmpty()) {
             addPostDetailsToModel(post, model, principal.getName(), authentication);
-            model.addAttribute("editingCommentId", commentId);
-            model.addAttribute("commentContent", content);
+            model.addAttribute("editingKomentarzId", komentarzId);
+            model.addAttribute("komentarzTresc", tresc);
             model.addAttribute("errors", errors);
-            return "post-and-comments";
+            return "post-i-komentarze";
         }
 
-        if (commentDao.updateOwned(commentId, principal.getName(), content.trim()) != 1) {
+        if (komentarzDao.updateOwned(komentarzId, principal.getName(), tresc.trim()) != 1) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         redirect.addFlashAttribute("komunikat", "Zaktualizowano komentarz.");
         return "redirect:/posty/" + postId;
     }
 
-    /** Deletes a comment only if it belongs to the authenticated user. */
-    @PostMapping("/posty/{postId}/komentarze/{commentId}/usun")
-    public String deleteOwnComment(@PathVariable int postId, @PathVariable int commentId,
+    @PostMapping("/posty/{postId}/komentarze/{komentarzId}/usun")
+    public String deleteOwnKomentarz(@PathVariable int postId, @PathVariable int komentarzId,
                                    Principal principal, RedirectAttributes redirect) {
-        requireOwnedComment(postId, commentId, principal.getName());
-        if (commentDao.deleteOwned(commentId, principal.getName()) != 1) {
+        requireOwnedKomentarz(postId, komentarzId, principal.getName());
+        if (komentarzDao.deleteOwned(komentarzId, principal.getName()) != 1) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         redirect.addFlashAttribute("komunikat", "Usunięto komentarz.");
         return "redirect:/posty/" + postId;
     }
 
-    /**
-     * Removes a post for administrator moderation.
-     * TODO: SecurityConfig must restrict this route to ROLE_ADMIN before deployment.
-     */
+    /** Deletes a post without an ownership check; the route is restricted to administrators. */
     @PostMapping("/admin/posty/{postId}/usun")
     public String moderatePost(@PathVariable int postId, RedirectAttributes redirect) {
         if (postDao.deleteById(postId) != 1) {
@@ -228,79 +213,82 @@ public class PostController {
         return "redirect:/posty";
     }
 
-    /**
-     * Removes a comment for administrator moderation.
-     * TODO: SecurityConfig must restrict this route to ROLE_ADMIN before deployment.
-     */
-    @PostMapping("/admin/komentarze/{commentId}/usun")
-    public String moderateComment(@PathVariable int commentId,
+    /** Deletes a comment without an ownership check; the route is restricted to administrators. */
+    @PostMapping("/admin/komentarze/{komentarzId}/usun")
+    public String moderateKomentarz(@PathVariable int komentarzId,
                                   RedirectAttributes redirect) {
-        if (commentDao.deleteById(commentId) != 1) {
+        if (komentarzDao.deleteById(komentarzId) != 1) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         redirect.addFlashAttribute("komunikat", "Usunięto komentarz.");
         return "redirect:/posty";
     }
 
-    /** Adds a form's current values and validation errors to the model. */
-    private void addPostFormValues(Model model, Integer postId, String content,
-                                   String imagePath, List<String> errors) {
+    private void addPostFormValues(Model model, Integer postId, String tresc,
+                                   String sciezkaZdjecia, List<String> errors) {
         model.addAttribute("postId", postId);
-        model.addAttribute("content", content);
-        model.addAttribute("imagePath", imagePath == null ? "" : imagePath);
+        model.addAttribute("tresc", tresc);
+        model.addAttribute("sciezkaZdjecia", sciezkaZdjecia == null ? "" : sciezkaZdjecia);
         model.addAttribute("errors", errors);
         model.addAttribute("editing", postId != null);
     }
 
-    /** Adds the post, comments, and ownership flags needed by the detail view. */
     private void addPostDetailsToModel(Post post, Model model, String username,
                                        Authentication authentication) {
-        List<Comment> comments = commentDao.findByPostId(post.id());
-        Set<Integer> ownedCommentIds = comments.stream()
-                .filter(comment -> comment.authorUsername().equals(username))
-                .map(Comment::id)
+        List<Komentarz> komentarze = komentarzDao.findByPostId(post.id());
+        Set<Integer> ownedKomentarzIds = komentarze.stream()
+                .filter(komentarz -> komentarz.autorLogin().equals(username))
+                .map(Komentarz::id)
                 .collect(Collectors.toSet());
 
         model.addAttribute("post", post);
-        model.addAttribute("comments", comments);
-        model.addAttribute("ownsPost", post.authorUsername().equals(username));
-        model.addAttribute("ownedCommentIds", ownedCommentIds);
+        model.addAttribute("komentarze", komentarze);
+        model.addAttribute("ownsPost", post.autorLogin().equals(username));
+        model.addAttribute("ownedKomentarzIds", ownedKomentarzIds);
         model.addAttribute("isAdmin", hasAdminRole(authentication));
     }
 
-    /** Loads a post and returns 403 when it belongs to another user. */
+    /**
+     * Loads a post owned by the supplied user.
+     *
+     * @throws ResponseStatusException with 404 when the post is missing, or 403 when
+     *         it belongs to another user
+     */
     private Post requireOwnedPost(int postId, String username) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!post.authorUsername().equals(username)) {
+        if (!post.autorLogin().equals(username)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return post;
     }
 
-    /** Loads a comment only if it belongs to the user and the specified post. */
-    private Comment requireOwnedComment(int postId, int commentId, String username) {
-        Comment comment = commentDao.findByIdAndAuthorUsername(commentId, username)
+    /**
+     * Loads a comment owned by the supplied user and attached to the supplied post.
+     *
+     * @throws ResponseStatusException with 403 when the comment is not owned by the
+     *         user, or 404 when it belongs to a different post
+     */
+    private Komentarz requireOwnedKomentarz(int postId, int komentarzId, String username) {
+        Komentarz komentarz = komentarzDao.findByIdAndAutorLogin(komentarzId, username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN));
-        if (comment.postId() != postId) {
+        if (komentarz.postId() != postId) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
-        return comment;
+        return komentarz;
     }
 
-    /** Checks content and optional image-path lengths against the database limits. */
-    private List<String> validatePost(String content, String imagePath) {
-        List<String> errors = validateContent(content, "Treść posta");
-        if (imagePath != null && imagePath.trim().length() > MAX_IMAGE_PATH_LENGTH) {
+    private List<String> validatePost(String tresc, String sciezkaZdjecia) {
+        List<String> errors = validateContent(tresc, "Treść posta");
+        if (sciezkaZdjecia != null && sciezkaZdjecia.trim().length() > MAX_IMAGE_PATH_LENGTH) {
             errors.add("Ścieżka zdjęcia może mieć maksymalnie 300 znaków.");
         }
         return errors;
     }
 
-    /** Validates that text is nonblank and within the column's 100-character limit. */
-    private List<String> validateContent(String content, String fieldName) {
+    private List<String> validateContent(String tresc, String fieldName) {
         List<String> errors = new ArrayList<>();
-        String normalizedContent = content.trim();
+        String normalizedContent = tresc.trim();
         if (normalizedContent.isEmpty()) {
             errors.add(fieldName + " jest wymagana.");
         } else if (normalizedContent.length() > MAX_CONTENT_LENGTH) {
@@ -309,12 +297,11 @@ public class PostController {
         return errors;
     }
 
-    /** Converts an empty optional image path to null for the database column. */
-    private String cleanImagePath(String imagePath) {
-        return imagePath == null || imagePath.isBlank() ? null : imagePath.trim();
+    private String cleanImagePath(String sciezkaZdjecia) {
+        return sciezkaZdjecia == null || sciezkaZdjecia.isBlank()
+                ? null : sciezkaZdjecia.trim();
     }
 
-    /** Reports whether the current authentication has the administrator role. */
     private boolean hasAdminRole(Authentication authentication) {
         return authentication.getAuthorities().stream()
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));

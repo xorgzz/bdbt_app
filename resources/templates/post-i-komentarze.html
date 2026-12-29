@@ -24,10 +24,10 @@
                     <div class="d-flex align-items-center gap-3 min-w-0">
                         <span class="post-avatar"
                               aria-hidden="true"
-                              th:text="${#strings.toUpperCase(#strings.substring(post.authorUsername(), 0, 1))}">U</span>
+                              th:text="${#strings.toUpperCase(#strings.substring(post.autorLogin(), 0, 1))}">U</span>
                         <div class="min-w-0">
-                            <h1 class="h5 fw-bold mb-0" th:text="${post.authorUsername()}">uzytkownik</h1>
-                            <time class="post-date" th:text="${post.publicationDate()}">2026-12-22</time>
+                            <h1 class="h5 fw-bold mb-0" th:text="${post.autorLogin()}">uzytkownik</h1>
+                            <time class="post-date" th:text="${post.dataPublikacji()}">2026-12-22</time>
                         </div>
                     </div>
                     <div class="d-flex flex-wrap justify-content-end gap-2">
@@ -44,10 +44,10 @@
                     </div>
                 </div>
 
-                <p class="post-content mb-0" th:text="${post.content()}"></p>
+                <p class="post-content mb-0" th:text="${post.tresc()}"></p>
 
-                <div th:if="${post.imagePath() != null}" class="post-media">
-                    <img th:src="${post.imagePath()}" alt="Zdjęcie do posta">
+                <div th:if="${post.sciezkaZdjecia() != null}" class="post-media">
+                    <img th:src="${post.sciezkaZdjecia()}" alt="Zdjęcie do posta">
                 </div>
             </div>
         </article>
@@ -57,55 +57,55 @@
                 <h2 id="comments-heading" class="h5 fw-bold mb-0">
                     Komentarze
                     <span class="badge rounded-pill bg-success-subtle text-success-emphasis ms-1"
-                          th:text="${#lists.size(comments)}">0</span>
+                          th:text="${#lists.size(komentarze)}">0</span>
                 </h2>
             </div>
 
-            <div th:if="${#lists.isEmpty(comments)}" class="comment-form-card text-center text-muted">
+            <div th:if="${#lists.isEmpty(komentarze)}" class="comment-form-card text-center text-muted">
                 Brak komentarzy. Bądź pierwszą osobą, która skomentuje!
             </div>
 
             <div class="d-flex flex-column gap-3">
-                <article th:each="comment : ${comments}" class="comment-card">
+                <article th:each="komentarz : ${komentarze}" class="comment-card">
                     <div class="card-body p-3">
                         <div class="d-flex justify-content-between align-items-start gap-3">
                             <div class="d-flex align-items-center gap-2 min-w-0">
                                 <span class="post-avatar post-avatar--sm"
                                       aria-hidden="true"
-                                      th:text="${#strings.toUpperCase(#strings.substring(comment.authorUsername(), 0, 1))}">K</span>
+                                      th:text="${#strings.toUpperCase(#strings.substring(komentarz.autorLogin(), 0, 1))}">K</span>
                                 <div>
-                                    <strong class="d-block lh-sm" th:text="${comment.authorUsername()}"></strong>
-                                    <time class="post-date" th:text="${comment.publicationDate()}"></time>
+                                    <strong class="d-block lh-sm" th:text="${komentarz.autorLogin()}"></strong>
+                                    <time class="post-date" th:text="${komentarz.dataPublikacji()}"></time>
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap justify-content-end gap-2">
-                                <a th:if="${ownedCommentIds.contains(comment.id()) and editingCommentId != comment.id()}"
-                                   th:href="@{/posty/{postId}/komentarze/{commentId}/edytuj(
-                                       postId=${post.id()}, commentId=${comment.id()})}"
+                                <a th:if="${ownedKomentarzIds.contains(komentarz.id()) and editingKomentarzId != komentarz.id()}"
+                                   th:href="@{/posty/{postId}/komentarze/{komentarzId}/edytuj(
+                                       postId=${post.id()}, komentarzId=${komentarz.id()})}"
                                    class="btn btn-outline-secondary btn-sm">Edytuj</a>
-                                <form th:if="${ownedCommentIds.contains(comment.id())}"
-                                      th:action="@{/posty/{postId}/komentarze/{commentId}/usun(
-                                          postId=${post.id()}, commentId=${comment.id()})}" method="post" class="m-0">
+                                <form th:if="${ownedKomentarzIds.contains(komentarz.id())}"
+                                      th:action="@{/posty/{postId}/komentarze/{komentarzId}/usun(
+                                          postId=${post.id()}, komentarzId=${komentarz.id()})}" method="post" class="m-0">
                                     <button class="btn btn-outline-danger btn-sm" type="submit">Usuń</button>
                                 </form>
                                 <form th:if="${isAdmin}"
-                                      th:action="@{/admin/komentarze/{commentId}/usun(commentId=${comment.id()})}"
+                                      th:action="@{/admin/komentarze/{komentarzId}/usun(komentarzId=${komentarz.id()})}"
                                       method="post" class="m-0">
                                     <button class="btn btn-danger btn-sm" type="submit">Moderuj: usuń</button>
                                 </form>
                             </div>
                         </div>
 
-                        <p th:if="${editingCommentId != comment.id()}" class="post-content mt-2 mb-0"
-                           th:text="${comment.content()}"></p>
+                        <p th:if="${editingKomentarzId != komentarz.id()}" class="post-content mt-2 mb-0"
+                           th:text="${komentarz.tresc()}"></p>
 
-                        <form th:if="${editingCommentId == comment.id()}"
-                              th:action="@{/posty/{postId}/komentarze/{commentId}/edytuj(
-                                  postId=${post.id()}, commentId=${comment.id()})}"
+                        <form th:if="${editingKomentarzId == komentarz.id()}"
+                              th:action="@{/posty/{postId}/komentarze/{komentarzId}/edytuj(
+                                  postId=${post.id()}, komentarzId=${komentarz.id()})}"
                               method="post" class="mt-3">
-                            <label class="form-label fw-semibold" th:for="|comment-${comment.id()}|">Edytuj komentarz</label>
-                            <textarea class="form-control" name="content" rows="3" maxlength="100" required
-                                      th:id="|comment-${comment.id()}|" th:text="${commentContent}"></textarea>
+                            <label class="form-label fw-semibold" th:for="|komentarz-${komentarz.id()}|">Edytuj komentarz</label>
+                            <textarea class="form-control" name="tresc" rows="3" maxlength="100" required
+                                      th:id="|komentarz-${komentarz.id()}|" th:text="${komentarzTresc}"></textarea>
                             <div class="d-flex gap-2 mt-2">
                                 <button class="btn btn-green btn-sm" type="submit">Zapisz</button>
                                 <a th:href="@{/posty/{postId}(postId=${post.id()})}"
@@ -121,9 +121,9 @@
             <h2 id="add-comment-heading" class="h5 fw-bold mb-3">Dodaj komentarz</h2>
             <form th:action="@{/posty/{postId}/komentarze(postId=${post.id()})}" method="post">
                 <label for="new-comment" class="form-label">Treść komentarza</label>
-                <textarea id="new-comment" name="content" class="form-control" rows="3" maxlength="100"
+                <textarea id="new-comment" name="tresc" class="form-control" rows="3" maxlength="100"
                           placeholder="Napisz komentarz..." required
-                          th:text="${editingCommentId == null} ? ${commentContent} : ''"></textarea>
+                          th:text="${editingKomentarzId == null} ? ${komentarzTresc} : ''"></textarea>
                 <div class="d-flex justify-content-between align-items-center mt-2">
                     <span class="form-text m-0">Maksymalnie 100 znaków.</span>
                     <button class="btn btn-green" type="submit">Dodaj komentarz</button>

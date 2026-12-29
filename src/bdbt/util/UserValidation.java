@@ -22,7 +22,7 @@ public final class UserValidation {
 
     private UserValidation() {}
 
-    /** Removes spaces so formatted phone inputs match Oracle's VARCHAR2(15) column and UNIQUE index. */
+    /** Removes spaces so formatted numbers match the phone column and its unique index. */
     public static String normalizePhone(String rawPhone) {
         if (rawPhone == null) {
             return "";
@@ -30,7 +30,7 @@ public final class UserValidation {
         return rawPhone.replace(" ", "").trim();
     }
 
-    /** Formats a phone number into groups of 3 digits separated by spaces for display in forms. */
+    /** Formats a normalized phone number in groups of three digits for form display. */
     public static String formatPhone(String rawPhone) {
         if (rawPhone == null || rawPhone.isBlank()) {
             return "";
@@ -54,10 +54,12 @@ public final class UserValidation {
         return hasPlus ? "+" + grouped : grouped.toString();
     }
 
+    /** Checks the normalized phone number against the accepted digit and prefix rules. */
     public static boolean isValidPhone(String normalizedPhone) {
         return normalizedPhone != null && PHONE_PATTERN.matcher(normalizedPhone).matches();
     }
 
+    /** Checks the email shape and the database column's maximum length. */
     public static boolean isValidEmail(String email) {
         return email != null
                 && !email.isEmpty()
@@ -65,6 +67,7 @@ public final class UserValidation {
                 && EMAIL_PATTERN.matcher(email).matches();
     }
 
+    /** Checks that a username has 3–30 letters, digits, dots, underscores, or hyphens. */
     public static boolean isValidUsername(String username) {
         return username != null && USERNAME_PATTERN.matcher(username).matches();
     }

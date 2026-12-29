@@ -43,12 +43,10 @@ public class UzytkownikDao {
         this.jdbc = jdbc;
     }
 
-    /** Returns all users ordered by ID with their optional profile subtype data. */
     public List<Uzytkownik> findAll() {
         return jdbc.query(SELECT_BASE + " ORDER BY u.nr_uzytkownika", ROW_MAPPER);
     }
 
-    /** Finds a single user by ID, including optional climber or guide details. */
     public Optional<Uzytkownik> findById(int nrUzytkownika) {
         return jdbc.query(
                 SELECT_BASE + " WHERE u.nr_uzytkownika = ?",
@@ -57,7 +55,6 @@ public class UzytkownikDao {
         ).stream().findFirst();
     }
 
-    /** Finds a user and their optional subtype data by username. */
     public Optional<Uzytkownik> findByUsername(String username) {
         return jdbc.query(
                 SELECT_BASE + " WHERE u.username = ?",
@@ -180,6 +177,10 @@ public class UzytkownikDao {
         return jdbc.update("DELETE FROM Uzytkownicy WHERE nr_uzytkownika = ?", nrUzytkownika) == 1;
     }
 
+    /**
+     * Inserts or updates the subtype row to match the user's selected profile,
+     * deleting incompatible subtype data as part of the caller's transaction.
+     */
     private void syncSubtype(int nrUzytkownika, Uzytkownik user) {
         switch (user.typProfilu()) {
             case Uzytkownik.PROFIL_WSPINACZ -> {

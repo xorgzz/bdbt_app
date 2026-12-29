@@ -23,16 +23,16 @@
         <form th:action="${editing} ? @{/posty/{postId}/edytuj(postId=${postId})} : @{/posty}"
               method="post" class="post-card post-card--static post-card-body">
             <div class="mb-3">
-                <label for="content" class="form-label fw-semibold">Treść</label>
-                <textarea id="content" name="content" class="form-control" rows="5"
-                          maxlength="100" placeholder="Opisz swoją wycieczkę..." required th:text="${content}"></textarea>
+                <label for="tresc" class="form-label fw-semibold">Treść</label>
+                <textarea id="tresc" name="tresc" class="form-control" rows="5"
+                          maxlength="100" placeholder="Opisz swoją wycieczkę..." required th:text="${tresc}"></textarea>
                 <div class="form-text">Maksymalnie 100 znaków.</div>
             </div>
             <div class="mb-4">
-                <label for="imagePath" class="form-label fw-semibold">Ścieżka do zdjęcia (opcjonalnie)</label>
-                <input id="imagePath" name="imagePath" class="form-control" type="text"
+                <label for="sciezkaZdjecia" class="form-label fw-semibold">Ścieżka do zdjęcia (opcjonalnie)</label>
+                <input id="sciezkaZdjecia" name="sciezkaZdjecia" class="form-control" type="text"
                        maxlength="300" placeholder="np. /images/moja-wyprawa.jpg lub https://..."
-                       th:value="${imagePath}">
+                       th:value="${sciezkaZdjecia}">
                 <div class="form-text">Maksymalnie 300 znaków.</div>
             </div>
             <div class="d-flex gap-2">

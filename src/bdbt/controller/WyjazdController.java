@@ -78,9 +78,9 @@ public class WyjazdController {
                         @RequestParam(defaultValue = "") String nrPrzewodnika,
                         @RequestParam(defaultValue = "") String nrTransportu,
                         Model model) {
-        ParsedTrip trip = parseTrip(nazwa, cel, od, doDnia, cena, opis,
+        DaneWyjazdu trip = parseWyjazd(nazwa, cel, od, doDnia, cena, opis,
                 poziomTrudnosci, nrPrzewodnika, nrTransportu);
-        List<String> errors = validateTrip(trip);
+        List<String> errors = validateWyjazd(trip);
         if (!errors.isEmpty()) {
             przygotujPanel(model, errors, nazwa, cel, od, doDnia, cena, opis,
                     poziomTrudnosci, nrTransportu, nrPrzewodnika);
@@ -114,9 +114,9 @@ public class WyjazdController {
             return "redirect:/admin/wyjazdy";
         }
 
-        ParsedTrip trip = parseTrip(nazwa, cel, od, doDnia, cena, opis,
+        DaneWyjazdu trip = parseWyjazd(nazwa, cel, od, doDnia, cena, opis,
                 poziomTrudnosci, nrPrzewodnika, nrTransportu);
-        List<String> errors = validateTrip(trip);
+        List<String> errors = validateWyjazd(trip);
         if (!errors.isEmpty()) {
             przygotujEdycje(model, nr, existing, errors, nazwa, cel, od, doDnia, cena,
                     opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
@@ -130,6 +130,10 @@ public class WyjazdController {
         return "redirect:/admin/wyjazdy";
     }
 
+    /**
+     * Attempts to register the signed-in user and reports the specific eligibility
+     * outcome, including missing insurance or an expired guide license.
+     */
     @PostMapping("/wyjazdy/{nr}/zapisz")
     public String zapisz(@PathVariable int nr, Principal principal,
                          RedirectAttributes redirect) {
@@ -191,7 +195,11 @@ public class WyjazdController {
         return "redirect:/admin/wyjazdy";
     }
 
-    private ParsedTrip parseTrip(String nazwa, String cel, String od, String doDnia,
+    /**
+     * Parses trip form values into typed fields while collecting date, price, guide,
+     * and transport input errors instead of failing at the first invalid value.
+     */
+    private DaneWyjazdu parseWyjazd(String nazwa, String cel, String od, String doDnia,
                                  String cena, String opis, String poziomTrudnosci,
                                  String nrPrzewodnika, String nrTransportu) {
         List<String> errors = new ArrayList<>();
@@ -209,11 +217,12 @@ public class WyjazdController {
         }
         Integer guide = parseOptionalInteger(nrPrzewodnika, "Przewodnik", errors);
         Integer transport = parseOptionalInteger(nrTransportu, "Środek transportu", errors);
-        return new ParsedTrip(nazwa, cel, start, end, price, opis, poziomTrudnosci,
+        return new DaneWyjazdu(nazwa, cel, start, end, price, opis, poziomTrudnosci,
                 guide, transport, errors);
     }
 
-    private List<String> validateTrip(ParsedTrip trip) {
+    /** Applies trip rules and verifies that selected database references are valid. */
+    private List<String> validateWyjazd(DaneWyjazdu trip) {
         List<String> errors = new ArrayList<>(trip.parseErrors());
         if (trip.nazwa().isBlank() || trip.nazwa().length() > 100) {
             errors.add("Nazwa jest wymagana i może mieć maksymalnie 100 znaków.");
@@ -321,8 +330,8 @@ public class WyjazdController {
         model.addAttribute("formNrPrzewodnika", nrPrzewodnika);
     }
 
-    private record ParsedTrip(String nazwa, String cel, LocalDate od, LocalDate doDnia,
-                              BigDecimal cena, String opis, String poziomTrudnosci,
-                              Integer nrPrzewodnika, Integer nrTransportu,
-                              List<String> parseErrors) {}
+    private record DaneWyjazdu(String nazwa, String cel, LocalDate od, LocalDate doDnia,
+                               BigDecimal cena, String opis, String poziomTrudnosci,
+                               Integer nrPrzewodnika, Integer nrTransportu,
+                               List<String> parseErrors) {}
 }

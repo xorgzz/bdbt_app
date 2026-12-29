@@ -22,12 +22,10 @@ public class PostDao {
 
     private final JdbcTemplate jdbc;
 
-    /** Creates the DAO with the application's JDBC helper. */
     public PostDao(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Returns all posts, newest first, together with each author's username. */
     public List<Post> findAll() {
         return jdbc.query("""
                 SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
@@ -39,7 +37,6 @@ public class PostDao {
                 """, POST_ROW_MAPPER);
     }
 
-    /** Finds a post by its ID, including its author's username. */
     public Optional<Post> findById(int id) {
         return jdbc.query("""
                 SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
@@ -51,7 +48,6 @@ public class PostDao {
                 """, POST_ROW_MAPPER, id).stream().findFirst();
     }
 
-    /** Returns posts authored by the specified username, newest first. */
     public List<Post> findByAuthorUsername(String username) {
         return jdbc.query("""
                 SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
@@ -64,8 +60,8 @@ public class PostDao {
                 """, POST_ROW_MAPPER, username);
     }
 
-    /** Finds a post only when it belongs to the specified author. */
-    public Optional<Post> findByIdAndAuthorUsername(int id, String username) {
+    /** Finds a post only when it belongs to the specified author, for ownership checks. */
+    public Optional<Post> findByIdAndAutorLogin(int id, String autorLogin) {
         return jdbc.query("""
                 SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
                        u.username
@@ -73,7 +69,7 @@ public class PostDao {
                 JOIN Uzytkownicy u
                   ON u.nr_uzytkownika = p.Uzytkownik_nr_uzytkownika
                 WHERE p.nr_posta = ? AND u.username = ?
-                """, POST_ROW_MAPPER, id, username).stream().findFirst();
+                """, POST_ROW_MAPPER, id, autorLogin).stream().findFirst();
     }
 
     /**
@@ -82,7 +78,7 @@ public class PostDao {
      *
      * @return the number of inserted rows, or zero if the username does not exist
      */
-    public int create(String content, String imagePath, String authorUsername) {
+    public int create(String tresc, String sciezkaZdjecia, String autorLogin) {
         return jdbc.update("""
                 INSERT INTO Posty
                     (nr_posta, tresc, data_publikacji, sciezka_zdjecia,
@@ -90,7 +86,7 @@ public class PostDao {
                 SELECT seq_posty.NEXTVAL, ?, SYSDATE, ?, nr_uzytkownika
                 FROM Uzytkownicy
                 WHERE username = ?
-                """, content, new SqlParameterValue(Types.VARCHAR, imagePath), authorUsername);
+                """, tresc, new SqlParameterValue(Types.VARCHAR, sciezkaZdjecia), autorLogin);
     }
 
     /**
@@ -98,7 +94,7 @@ public class PostDao {
      *
      * @return the number of updated rows; zero means the post is missing or not owned
      */
-    public int updateOwned(int id, String username, String content, String imagePath) {
+    public int updateOwned(int id, String autorLogin, String tresc, String sciezkaZdjecia) {
         return jdbc.update("""
                 UPDATE Posty
                 SET tresc = ?, sciezka_zdjecia = ?
@@ -106,7 +102,7 @@ public class PostDao {
                   AND Uzytkownik_nr_uzytkownika = (
                       SELECT nr_uzytkownika FROM Uzytkownicy WHERE username = ?
                   )
-                """, content, new SqlParameterValue(Types.VARCHAR, imagePath), id, username);
+                """, tresc, new SqlParameterValue(Types.VARCHAR, sciezkaZdjecia), id, autorLogin);
     }
 
     /**
@@ -116,7 +112,7 @@ public class PostDao {
      */
     @Transactional
     public int deleteOwned(int id, String username) {
-        deleteCommentsByPostId(id);
+        deleteKomentarzeByPostId(id);
         return jdbc.update("""
                 DELETE FROM Posty
                 WHERE nr_posta = ?
@@ -132,15 +128,14 @@ public class PostDao {
      */
     @Transactional
     public int deleteById(int id) {
-        deleteCommentsByPostId(id);
+        deleteKomentarzeByPostId(id);
         return jdbc.update("DELETE FROM Posty WHERE nr_posta = ?", id);
     }
 
-    private void deleteCommentsByPostId(int postId) {
+    private void deleteKomentarzeByPostId(int postId) {
         jdbc.update("DELETE FROM Komentarze WHERE Post_nr_posta = ?", postId);
     }
 
-    /** Converts a database row, including the joined username, into a post model. */
     private static Post mapPost(ResultSet resultSet, int rowNum) throws SQLException {
         return new Post(
                 resultSet.getInt("nr_posta"),

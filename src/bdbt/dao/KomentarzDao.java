@@ -1,6 +1,6 @@
 package bdbt.dao;
 
-import bdbt.model.Comment;
+import bdbt.model.Komentarz;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -10,22 +10,20 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * Provides JDBC access to comments and maps database rows to {@link Comment} records.
+ * Provides JDBC access to comments and maps database rows to {@link Komentarz} records.
  */
 @Repository
-public class CommentDao {
+public class KomentarzDao {
 
-    private static final RowMapper<Comment> COMMENT_ROW_MAPPER = CommentDao::mapComment;
+    private static final RowMapper<Komentarz> KOMENTARZ_ROW_MAPPER = KomentarzDao::mapKomentarz;
 
     private final JdbcTemplate jdbc;
 
-    /** Creates the DAO with the application's JDBC helper. */
-    public CommentDao(JdbcTemplate jdbc) {
+    public KomentarzDao(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Returns the comments for a post in publication order with author usernames. */
-    public List<Comment> findByPostId(int postId) {
+    public List<Komentarz> findByPostId(int postId) {
         return jdbc.query("""
                 SELECT c.nr_komentarza, c.tresc, c.data_publikacji, c.Post_nr_posta,
                        u.username
@@ -34,11 +32,11 @@ public class CommentDao {
                   ON u.nr_uzytkownika = c.Uzytkownicy_nr_uzytkownika
                 WHERE c.Post_nr_posta = ?
                 ORDER BY c.data_publikacji, c.nr_komentarza
-                """, COMMENT_ROW_MAPPER, postId);
+                """, KOMENTARZ_ROW_MAPPER, postId);
     }
 
-    /** Finds a comment only when it belongs to the specified author. */
-    public Optional<Comment> findByIdAndAuthorUsername(int id, String username) {
+    /** Finds a comment only when it belongs to the specified author, for ownership checks. */
+    public Optional<Komentarz> findByIdAndAutorLogin(int id, String autorLogin) {
         return jdbc.query("""
                 SELECT c.nr_komentarza, c.tresc, c.data_publikacji, c.Post_nr_posta,
                        u.username
@@ -46,7 +44,7 @@ public class CommentDao {
                 JOIN Uzytkownicy u
                   ON u.nr_uzytkownika = c.Uzytkownicy_nr_uzytkownika
                 WHERE c.nr_komentarza = ? AND u.username = ?
-                """, COMMENT_ROW_MAPPER, id, username).stream().findFirst();
+                """, KOMENTARZ_ROW_MAPPER, id, autorLogin).stream().findFirst();
     }
 
     /**
@@ -55,7 +53,7 @@ public class CommentDao {
      *
      * @return the number of inserted rows, or zero if the post or username is missing
      */
-    public int create(int postId, String content, String authorUsername) {
+    public int create(int postId, String tresc, String autorLogin) {
         return jdbc.update("""
                 INSERT INTO Komentarze
                     (nr_komentarza, tresc, data_publikacji, Post_nr_posta,
@@ -64,7 +62,7 @@ public class CommentDao {
                 FROM Posty p
                 CROSS JOIN Uzytkownicy u
                 WHERE p.nr_posta = ? AND u.username = ?
-                """, content, postId, authorUsername);
+                """, tresc, postId, autorLogin);
     }
 
     /**
@@ -72,7 +70,7 @@ public class CommentDao {
      *
      * @return the number of updated rows; zero means the comment is missing or not owned
      */
-    public int updateOwned(int id, String username, String content) {
+    public int updateOwned(int id, String autorLogin, String tresc) {
         return jdbc.update("""
                 UPDATE Komentarze
                 SET tresc = ?
@@ -80,7 +78,7 @@ public class CommentDao {
                   AND Uzytkownicy_nr_uzytkownika = (
                       SELECT nr_uzytkownika FROM Uzytkownicy WHERE username = ?
                   )
-                """, content, id, username);
+                """, tresc, id, autorLogin);
     }
 
     /**
@@ -88,14 +86,14 @@ public class CommentDao {
      *
      * @return the number of deleted rows; zero means the comment is missing or not owned
      */
-    public int deleteOwned(int id, String username) {
+    public int deleteOwned(int id, String autorLogin) {
         return jdbc.update("""
                 DELETE FROM Komentarze
                 WHERE nr_komentarza = ?
                   AND Uzytkownicy_nr_uzytkownika = (
                       SELECT nr_uzytkownika FROM Uzytkownicy WHERE username = ?
                   )
-                """, id, username);
+                """, id, autorLogin);
     }
 
     /**
@@ -106,9 +104,8 @@ public class CommentDao {
         return jdbc.update("DELETE FROM Komentarze WHERE nr_komentarza = ?", id);
     }
 
-    /** Converts a database row, including its post ID and joined username, into a comment model. */
-    private static Comment mapComment(ResultSet resultSet, int rowNum) throws SQLException {
-        return new Comment(
+    private static Komentarz mapKomentarz(ResultSet resultSet, int rowNum) throws SQLException {
+        return new Komentarz(
                 resultSet.getInt("nr_komentarza"),
                 resultSet.getString("tresc"),
                 resultSet.getDate("data_publikacji").toLocalDate(),

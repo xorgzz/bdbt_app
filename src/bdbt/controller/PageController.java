@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class PageController {
 
+    /** Routes signed-in users to the appropriate page based on their role. */
     @GetMapping("/")
     public String home(Authentication authentication) {
-        // zalogowany admin trafia do panelu, zwykły użytkownik od razu do postów
         if (authentication != null) {
             return hasAdminRole(authentication) ? "redirect:/panel" : "redirect:/posty";
         }
@@ -22,7 +22,7 @@ public class PageController {
         return "login";
     }
 
-    // panel dostępny tylko dla administratora; zwykły użytkownik jest przekierowywany do postów
+    /** Restricts the panel view to administrators and redirects other users to posts. */
     @GetMapping("/panel")
     public String panel(Authentication authentication, Model model) {
         if (!hasAdminRole(authentication)) {

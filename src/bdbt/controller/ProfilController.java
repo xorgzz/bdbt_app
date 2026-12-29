@@ -17,14 +17,14 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /** Allows a signed-in user to manage their own climber profile. */
 @Controller
-public class ProfileController {
+public class ProfilController {
 
     private static final Set<String> VALID_CLIMBING_LEVELS = Set.of(
             "początkujący", "średni", "zaawansowany");
 
     private final UzytkownikDao dao;
 
-    public ProfileController(UzytkownikDao dao) {
+    public ProfilController(UzytkownikDao dao) {
         this.dao = dao;
     }
 
@@ -33,9 +33,10 @@ public class ProfileController {
         Uzytkownik user = findCurrentUser(principal);
         populateForm(model, user.ranga(), user.nrPolisyNnw(),
                 user.poziomZaawansowania(), List.of());
-        return "profile";
+        return "profil";
     }
 
+    /** Validates and saves the signed-in user's climbing-profile details. */
     @PostMapping("/profil")
     public String update(
             @RequestParam(defaultValue = "") String nrPolisyNnw,
@@ -58,7 +59,7 @@ public class ProfileController {
         if (!errors.isEmpty()) {
             Uzytkownik user = findCurrentUser(principal);
             populateForm(model, user.ranga(), cleanedPolisa, cleanedPoziom, errors);
-            return "profile";
+            return "profil";
         }
 
         if (dao.saveClimberProfile(

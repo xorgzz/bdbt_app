@@ -40,14 +40,14 @@
                         <div class="d-flex align-items-center gap-3 min-w-0">
                             <span class="post-avatar"
                                   aria-hidden="true"
-                                  th:text="${#strings.toUpperCase(#strings.substring(post.authorUsername(), 0, 1))}">U</span>
+                                  th:text="${#strings.toUpperCase(#strings.substring(post.autorLogin(), 0, 1))}">U</span>
                             <div class="min-w-0">
                                 <h2 class="h6 mb-0">
                                     <a th:href="@{/posty/{postId}(postId=${post.id()})}"
                                        class="post-author-link"
-                                       th:text="${post.authorUsername()}">uzytkownik</a>
+                                       th:text="${post.autorLogin()}">uzytkownik</a>
                                 </h2>
-                                <time class="post-date" th:text="${post.publicationDate()}">2026-12-22</time>
+                                <time class="post-date" th:text="${post.dataPublikacji()}">2026-12-22</time>
                             </div>
                         </div>
 
@@ -66,10 +66,10 @@
                         </div>
                     </div>
 
-                    <p class="post-content mb-0" th:text="${post.content()}"></p>
+                    <p class="post-content mb-0" th:text="${post.tresc()}"></p>
 
-                    <div th:if="${post.imagePath() != null}" class="post-media">
-                        <img th:src="${post.imagePath()}" alt="Zdjęcie do posta" loading="lazy">
+                    <div th:if="${post.sciezkaZdjecia() != null}" class="post-media">
+                        <img th:src="${post.sciezkaZdjecia()}" alt="Zdjęcie do posta" loading="lazy">
                     </div>
                 </div>
 

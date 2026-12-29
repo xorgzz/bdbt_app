@@ -217,6 +217,10 @@ public class AdminUzytkownikController {
         return "redirect:/panel/uzytkownicy";
     }
 
+    /**
+     * Validates submitted user and subtype fields, adds field errors, and builds the
+     * normalized user record used for both creation and editing.
+     */
     private Uzytkownik validateAndBuild(
             int nrUzytkownika,
             String imie, String nazwisko, String username, String plec,
@@ -337,6 +341,7 @@ public class AdminUzytkownikController {
         model.addAttribute("errors", errors);
     }
 
+    /** Maps database unique-constraint names to actionable form messages. */
     private String formatDuplicateError(DuplicateKeyException e) {
         String msg = e.getMessage() == null ? "" : e.getMessage().toUpperCase();
         if (msg.contains("PRZEWODNIK__UN")) {
@@ -354,6 +359,7 @@ public class AdminUzytkownikController {
         return "Login, e-mail, telefon lub numer licencji jest już zajęty.";
     }
 
+    /** Converts known Oracle integrity errors into form messages. */
     private String formatIntegrityError(DataIntegrityViolationException e, boolean editing) {
         int code = extractOracleErrorCode(e);
         if (code == 2292 && editing) {
@@ -365,6 +371,7 @@ public class AdminUzytkownikController {
         return "Nie udało się zapisać użytkownika z powodu naruszenia ograniczeń bazy danych.";
     }
 
+    /** Finds the Oracle error code in the wrapped SQL exception chain. */
     private int extractOracleErrorCode(Throwable ex) {
         Throwable current = ex;
         while (current != null) {

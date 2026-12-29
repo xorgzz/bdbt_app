@@ -18,18 +18,19 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    /** Defines public routes, administrator-only routes, and form-login behavior. */
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                // strony dostępne bez logowania (plus samo logowanie i zasoby statyczne)
+                // Public pages, login, and static assets.
                 .requestMatchers("/", "/login", "/register", "/error",
                  "/webjars/**", "/css/**", "/js/**", "/images/**").permitAll()
-                // panele administracyjne wymagają roli ADMIN
+                // Administrative panels require the ADMIN role.
                 .requestMatchers("/admin/**", "/panel/uzytkownicy/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
             .formLogin(form -> form
-                .loginPage("/login")           // GET /login -> login.html, POST /login -> sprawdzenie
+                .loginPage("/login")
                 .successHandler((request, response, authentication) -> {
                     boolean isAdmin = authentication.getAuthorities().stream()
                         .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
@@ -42,15 +43,15 @@ public class SecurityConfig {
         return http.build();
     }
 
+    /** Configures BCrypt as the application's password-hashing algorithm. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     /**
-     * Pobiera użytkownika z tabeli Uzytkownicy na podstawie loginu.
-     * Parametry połączenia z Oracle pochodzą ze zmiennych środowiskowych
-     * (SPRING_DATASOURCE_*), z których Spring Boot buduje JdbcTemplate.
+     * Loads login credentials and roles from the user table; password hashes are
+     * retrieved only for authentication and are not exposed through user-facing DAOs.
      */
     @Bean
     UserDetailsService userDetailsService(JdbcTemplate jdbc) {

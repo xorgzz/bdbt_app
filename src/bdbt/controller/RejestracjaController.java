@@ -14,21 +14,25 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
-public class RegisterController {
+public class RejestracjaController {
 
     private final UzytkownikDao dao;
     private final PasswordEncoder encoder;
 
-    public RegisterController(UzytkownikDao dao, PasswordEncoder encoder) {
+    public RejestracjaController(UzytkownikDao dao, PasswordEncoder encoder) {
         this.dao = dao;
         this.encoder = encoder;
     }
 
     @GetMapping("/register")
     public String form() {
-        return "register";
+        return "rejestracja";
     }
 
+    /**
+     * Validates registration fields, hashes the password, and returns submitted values
+     * with validation errors when account creation fails.
+     */
     @PostMapping("/register")
     public String submit(@RequestParam(defaultValue = "") String firstName,
                          @RequestParam(defaultValue = "") String lastName,
@@ -92,6 +96,6 @@ public class RegisterController {
         model.addAttribute("gender", cGender);
         model.addAttribute("email", cEmail);
         model.addAttribute("phone", UserValidation.formatPhone(cPhone));
-        return "register";
+        return "rejestracja";
     }
 }

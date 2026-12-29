@@ -53,7 +53,6 @@ public class WyjazdRepository {
         this.jdbc = jdbc;
     }
 
-    /** Zwraca wszystkie wyjazdy posortowane chronologicznie. */
     public List<Wyjazd> findAll() {
         return jdbc.query("""
                 SELECT w.nr_wyjazdu, w.nazwa, w.cel_podrozy, w.opis,
@@ -68,7 +67,6 @@ public class WyjazdRepository {
                 """, WYJAZD_ROW_MAPPER);
     }
 
-    /** Wyszukuje wyjazd o podanym numerze. */
     public Optional<Wyjazd> findByNr(int nr) {
         return jdbc.query("""
                 SELECT w.nr_wyjazdu, w.nazwa, w.cel_podrozy, w.opis,
@@ -110,6 +108,7 @@ public class WyjazdRepository {
     }
 
     /** Licencja jest ważna do końca wyjazdu włącznie. */
+    /** Checks that the guide's license is valid through the trip's final day. */
     public boolean przewodnikWazny(int nrPrzewodnika, LocalDate dataZakonczenia) {
         return jdbc.queryForObject("""
                 SELECT COUNT(*) FROM Przewodnicy
@@ -117,6 +116,7 @@ public class WyjazdRepository {
                 """, Integer.class, nrPrzewodnika, Date.valueOf(dataZakonczenia)) > 0;
     }
 
+    /** Inserts a trip using the supplied guide, transport, and schedule details. */
     public boolean dodaj(String nazwa, String cel, LocalDate od, LocalDate doDnia,
                          BigDecimal cena, String opis, String poziomTrudnosci,
                          Integer nrPrzewodnika, int nrTransportu) {
@@ -132,6 +132,7 @@ public class WyjazdRepository {
         return inserted == 1;
     }
 
+    /** Updates a trip and reports whether a row with that ID was changed. */
     public boolean aktualizuj(int nr, String nazwa, String cel,
                               LocalDate od, LocalDate doDnia, BigDecimal cena,
                               String opis, String poziomTrudnosci,
@@ -148,7 +149,12 @@ public class WyjazdRepository {
         return updated == 1;
     }
 
-    /** Zapisuje użytkownika na istniejący wyjazd w tabeli {@code Uczestnicy_wyjazdow}. */
+    /**
+     * Registers an eligible climber for a trip, enforcing insurance and guide-license
+     * validity in the insert as well as in the preliminary checks.
+     *
+     * @return the reason registration succeeded or was rejected
+     */
     public WynikZapisu zapisz(int nrWyjazdu, String username) {
         if (jdbc.queryForObject("SELECT COUNT(*) FROM Wyjazdy WHERE nr_wyjazdu = ?",
                 Integer.class, nrWyjazdu) == 0) {
@@ -195,7 +201,6 @@ public class WyjazdRepository {
         }
     }
 
-    /** Zwraca numery wyjazdów, na które zapisany jest podany użytkownik. */
     public Set<Integer> findZapisaneWyjazdy(String username) {
         List<Integer> ids = jdbc.query("""
                 SELECT uw.Wyjazd_nr_wyjazdu
@@ -206,7 +211,6 @@ public class WyjazdRepository {
         return new HashSet<>(ids);
     }
 
-    /** Zwraca listę uczestników wyjazdu wraz z ich imieniem, nazwiskiem, typem profilu i poziomem. */
     public List<Uzytkownik> findUczestnicy(int nrWyjazdu) {
         return jdbc.query("""
                 SELECT u.nr_uzytkownika, u.username, u.email, u.nr_telefonu,
@@ -240,6 +244,7 @@ public class WyjazdRepository {
         return statuses;
     }
 
+    /** Updates payment status only when it is one of the supported values. */
     public boolean zmienStatusPlatnosci(int nrWyjazdu, String username, String status) {
         if (status == null || !DOZWOLONE_STATUSY_PLATNOSCI.contains(status)) {
             return false;
@@ -254,7 +259,6 @@ public class WyjazdRepository {
                 """, status, nrWyjazdu, username) == 1;
     }
 
-    /** Zwraca liczbę zapisanych uczestników dla każdego wyjazdu. */
     public Map<Integer, Integer> findLiczbaUczestnikowWgWyjazdu() {
         Map<Integer, Integer> mapa = new HashMap<>();
         jdbc.query("""
@@ -267,7 +271,7 @@ public class WyjazdRepository {
         return mapa;
     }
 
-    /** Wypisuje użytkownika z wyjazdu; zwraca {@code true}, jeśli był zapisany. */
+    /** Removes a participant and reports whether an enrollment row was deleted. */
     public boolean wypisz(int nrWyjazdu, String username) {
         int deleted = jdbc.update("""
                 DELETE FROM Uczestnicy_wyjazdow
@@ -279,7 +283,7 @@ public class WyjazdRepository {
         return deleted > 0;
     }
 
-    /** Usuwa wyjazd wraz z jego zapisami uczestników w jednej transakcji. */
+    /** Deletes participant enrollments and their trip atomically. */
     @Transactional
     public void usun(int nrWyjazdu) {
         jdbc.update("DELETE FROM Uczestnicy_wyjazdow WHERE Wyjazd_nr_wyjazdu = ?", nrWyjazdu);

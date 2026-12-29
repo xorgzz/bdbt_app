@@ -5,7 +5,7 @@ import java.security.Principal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
-// udostępnia wszystkim widokom informację, czy użytkownik jest zalogowany
+/** Adds the signed-in state to every MVC view model. */
 @ControllerAdvice
 public class GlobalModelAdvice {
 
