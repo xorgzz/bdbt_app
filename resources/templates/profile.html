@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments :: head}"></th:block>
+    <title>Mój profil – Klub Wysokogórski</title>
+</head>
+<body>
+<th:block th:replace="~{fragments :: header}"></th:block>
+
+<main class="auth-bg py-5">
+    <div class="container" style="max-width: 720px;">
+        <h1 class="h3 mb-4">Mój profil wspinacza</h1>
+        <p>Uzupełnij lub zaktualizuj swoje dane wspinaczkowe.</p>
+
+        <div class="alert alert-success" role="status" th:if="${komunikat}" th:text="${komunikat}"></div>
+        <div class="alert alert-danger" role="alert" th:if="${errors != null and !#lists.isEmpty(errors)}">
+            <ul class="mb-0">
+                <li th:each="error : ${errors}" th:text="${error}">błąd</li>
+            </ul>
+        </div>
+
+        <form th:action="@{/profil}" method="post" class="card auth-card card-body">
+            <div class="mb-3">
+                <label class="form-label">Ranga</label>
+                <input type="text" class="form-control" readonly th:value="${ranga}">
+                <div class="form-text">Rangę ustala administrator.</div>
+            </div>
+            <div class="mb-3">
+                <label for="poziomZaawansowania" class="form-label">Poziom zaawansowania</label>
+                <select id="poziomZaawansowania" name="poziomZaawansowania" class="form-select" required>
+                    <option value="" disabled th:selected="${poziomZaawansowania == null or poziomZaawansowania.isEmpty()}">Wybierz poziom</option>
+                    <option value="początkujący" th:selected="${poziomZaawansowania == 'początkujący'}">początkujący</option>
+                    <option value="średni" th:selected="${poziomZaawansowania == 'średni'}">średni</option>
+                    <option value="zaawansowany" th:selected="${poziomZaawansowania == 'zaawansowany'}">zaawansowany</option>
+                </select>
+            </div>
+            <div class="mb-3">
+                <label for="nrPolisyNnw" class="form-label">Nr polisy NNW (opcjonalnie)</label>
+                <input type="text" id="nrPolisyNnw" name="nrPolisyNnw" class="form-control"
+                       maxlength="30" th:value="${nrPolisyNnw}">
+            </div>
+            <button type="submit" class="btn btn-green">Zapisz dane wspinaczkowe</button>
+        </form>
+    </div>
+</main>
+
+<script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+</body>
+</html>

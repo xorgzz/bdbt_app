@@ -219,7 +219,7 @@ Pokrycie punktacji:
 
 | Transakcja | Gdzie w aplikacji |
 |---|---|
-| T1 Rejestracja | formularz `/register`: `Uzytkownicy` + `Wspinacze` z domyślną rangą i poziomem w jednej transakcji |
+| T1 Rejestracja i profil | `/register` tworzy wyłącznie `Uzytkownicy`; pierwszy zapis na `/profil` tworzy `Wspinacze` z domyślną rangą `nowicjusz` oraz wybranym poziomem i opcjonalną polisą |
 | T3 Zapis na wyjazd | U: lista wyjazdów → „Zapisz się”; admin: zmiana statusu |
 | T4 Dodanie szczytu | admin, moduł Szczyty (listy rozwijane krajów i pasm) |
 | T5 Zdobyty szczyt | U: „Moje szczyty” |

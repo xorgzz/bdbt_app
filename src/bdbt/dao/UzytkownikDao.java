@@ -57,6 +57,43 @@ public class UzytkownikDao {
         ).stream().findFirst();
     }
 
+    /** Finds a user and their optional subtype data by username. */
+    public Optional<Uzytkownik> findByUsername(String username) {
+        return jdbc.query(
+                SELECT_BASE + " WHERE u.username = ?",
+                ROW_MAPPER,
+                username
+        ).stream().findFirst();
+    }
+
+    /**
+     * Creates or updates climber details for the user identified by username.
+     *
+     * @return the number of affected rows, or zero if the username does not exist
+     */
+    public int saveClimberProfile(String username, String nrPolisyNnw,
+                                  String poziomZaawansowania) {
+        return jdbc.update("""
+                MERGE INTO Wspinacze w
+                USING (
+                    SELECT nr_uzytkownika
+                    FROM Uzytkownicy
+                    WHERE username = ?
+                ) u
+                ON (w.nr_uzytkownika = u.nr_uzytkownika)
+                WHEN MATCHED THEN UPDATE SET
+                    w.nr_polisy_nnw = ?, w.poziom_zaawansowania = ?
+                WHEN NOT MATCHED THEN INSERT
+                    (nr_uzytkownika, ranga, nr_polisy_nnw, poziom_zaawansowania)
+                VALUES (u.nr_uzytkownika, 'nowicjusz', ?, ?)
+                """,
+                username,
+                new SqlParameterValue(Types.VARCHAR, nrPolisyNnw),
+                poziomZaawansowania,
+                new SqlParameterValue(Types.VARCHAR, nrPolisyNnw),
+                poziomZaawansowania);
+    }
+
     /** Creates a user and optionally a matching {@code Wspinacze} or {@code Przewodnicy} row. */
     @Transactional
     public int create(Uzytkownik user, String passwordHash) {
