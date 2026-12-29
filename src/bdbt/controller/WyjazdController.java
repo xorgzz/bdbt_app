@@ -30,7 +30,7 @@ public class WyjazdController {
     @GetMapping("/wyjazdy")
     public String lista(Model model, Principal principal, Authentication authentication) {
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
         model.addAttribute("wyjazdy", repo.findAll());
         model.addAttribute("zapisaneWyjazdy", repo.findZapisaneWyjazdy(principal.getName()));
         model.addAttribute("isAdmin", isAdmin);

@@ -20,7 +20,7 @@ public class SecurityConfig {
 
     /** Defines public routes, administrator-only routes, and form-login behavior. */
     @Bean
-    SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http) {
         http
             .authorizeHttpRequests(auth -> auth
                 // Public pages, login, and static assets.
@@ -33,7 +33,7 @@ public class SecurityConfig {
                 .loginPage("/login")
                 .successHandler((request, response, authentication) -> {
                     boolean isAdmin = authentication.getAuthorities().stream()
-                        .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+                        .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
                     response.sendRedirect(request.getContextPath() + (isAdmin ? "/panel" : "/posty"));
                 })
                 .permitAll())
@@ -70,7 +70,7 @@ public class SecurityConfig {
             if (users.isEmpty()) {
                 throw new UsernameNotFoundException("Nie znaleziono użytkownika: " + username);
             }
-            return users.get(0);
+            return users.getFirst();
         };
     }
 }

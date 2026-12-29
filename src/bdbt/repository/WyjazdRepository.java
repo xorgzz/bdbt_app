@@ -14,6 +14,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.dao.DuplicateKeyException;
@@ -102,18 +103,17 @@ public class WyjazdRepository {
     }
 
     public boolean czyIstniejeTransport(int nrTransportu) {
-        return jdbc.queryForObject("""
+        return countRows("""
                 SELECT COUNT(*) FROM Srodki_Transportu WHERE nr_transportu = ?
-                """, Integer.class, nrTransportu) > 0;
+                """, nrTransportu) > 0;
     }
 
-    /** Licencja jest ważna do końca wyjazdu włącznie. */
     /** Checks that the guide's license is valid through the trip's final day. */
     public boolean przewodnikWazny(int nrPrzewodnika, LocalDate dataZakonczenia) {
-        return jdbc.queryForObject("""
+        return countRows("""
                 SELECT COUNT(*) FROM Przewodnicy
                 WHERE nr_uzytkownika = ? AND data_waznosci_licencji >= ?
-                """, Integer.class, nrPrzewodnika, Date.valueOf(dataZakonczenia)) > 0;
+                """, nrPrzewodnika, Date.valueOf(dataZakonczenia)) > 0;
     }
 
     /** Inserts a trip using the supplied guide, transport, and schedule details. */
@@ -156,27 +156,26 @@ public class WyjazdRepository {
      * @return the reason registration succeeded or was rejected
      */
     public WynikZapisu zapisz(int nrWyjazdu, String username) {
-        if (jdbc.queryForObject("SELECT COUNT(*) FROM Wyjazdy WHERE nr_wyjazdu = ?",
-                Integer.class, nrWyjazdu) == 0) {
+        if (countRows("SELECT COUNT(*) FROM Wyjazdy WHERE nr_wyjazdu = ?", nrWyjazdu) == 0) {
             return WynikZapisu.BRAK_WYJAZDU;
         }
-        if (jdbc.queryForObject("""
+        if (countRows("""
                 SELECT COUNT(*)
                 FROM Uzytkownicy u
                 JOIN Wspinacze w ON w.nr_uzytkownika = u.nr_uzytkownika
                 WHERE u.username = ?
                   AND w.nr_polisy_nnw IS NOT NULL
                   AND TRIM(w.nr_polisy_nnw) IS NOT NULL
-                """, Integer.class, username) == 0) {
+                """, username) == 0) {
             return WynikZapisu.BRAK_POLISY;
         }
-        if (jdbc.queryForObject("""
+        if (countRows("""
                 SELECT COUNT(*)
                 FROM Wyjazdy w
                 JOIN Przewodnicy p ON p.nr_uzytkownika = w.Przewodnik_nr_uzytkownika
                 WHERE w.nr_wyjazdu = ?
                   AND p.data_waznosci_licencji < w.data_zakonczenia
-                """, Integer.class, nrWyjazdu) > 0) {
+                """, nrWyjazdu) > 0) {
             return WynikZapisu.NIEWAZNA_LICENCJA;
         }
         try {
@@ -307,6 +306,12 @@ public class WyjazdRepository {
                 rs.getInt("Srodki_Transportu_nr_transport"),
                 rs.getString("nazwa_transportu")
         );
+    }
+
+    private int countRows(String sql, Object... args) {
+        return Objects.requireNonNull(
+                jdbc.queryForObject(sql, Integer.class, args),
+                "COUNT query returned no result");
     }
 
     private static Uzytkownik mapUczestnik(ResultSet rs, int rowNum) throws SQLException {

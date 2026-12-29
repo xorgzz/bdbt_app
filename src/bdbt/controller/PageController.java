@@ -4,6 +4,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.web.server.ResponseStatusException;
 
 @Controller
 public class PageController {
@@ -34,12 +36,11 @@ public class PageController {
 
     @GetMapping("/teapot")
     public String teapot() {
-        throw new org.springframework.web.server.ResponseStatusException(
-        org.springframework.http.HttpStatus.I_AM_A_TEAPOT);
+        throw new ResponseStatusException(HttpStatusCode.valueOf(418));
     }
 
     private boolean hasAdminRole(Authentication authentication) {
         return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

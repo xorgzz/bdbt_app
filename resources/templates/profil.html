@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pl" xmlns:th="http://www.thymeleaf.org">
+<html lang="pl">
 <head>
     <th:block th:replace="~{fragments :: head}"></th:block>
     <title>Mój profil – Klub Wysokogórski</title>
@@ -21,8 +21,8 @@
 
         <form th:action="@{/profil}" method="post" class="card auth-card card-body">
             <div class="mb-3">
-                <label class="form-label">Ranga</label>
-                <input type="text" class="form-control" readonly th:value="${ranga}">
+                <label for="ranga" class="form-label">Ranga</label>
+                <input type="text" id="ranga" class="form-control" readonly th:value="${ranga}">
                 <div class="form-text">Rangę ustala administrator.</div>
             </div>
             <div class="mb-3">

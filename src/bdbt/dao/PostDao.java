@@ -48,30 +48,6 @@ public class PostDao {
                 """, POST_ROW_MAPPER, id).stream().findFirst();
     }
 
-    public List<Post> findByAuthorUsername(String username) {
-        return jdbc.query("""
-                SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
-                       u.username
-                FROM Posty p
-                JOIN Uzytkownicy u
-                  ON u.nr_uzytkownika = p.Uzytkownik_nr_uzytkownika
-                WHERE u.username = ?
-                ORDER BY p.data_publikacji DESC, p.nr_posta DESC
-                """, POST_ROW_MAPPER, username);
-    }
-
-    /** Finds a post only when it belongs to the specified author, for ownership checks. */
-    public Optional<Post> findByIdAndAutorLogin(int id, String autorLogin) {
-        return jdbc.query("""
-                SELECT p.nr_posta, p.tresc, p.data_publikacji, p.sciezka_zdjecia,
-                       u.username
-                FROM Posty p
-                JOIN Uzytkownicy u
-                  ON u.nr_uzytkownika = p.Uzytkownik_nr_uzytkownika
-                WHERE p.nr_posta = ? AND u.username = ?
-                """, POST_ROW_MAPPER, id, autorLogin).stream().findFirst();
-    }
-
     /**
      * Creates a post and associates it with the user identified by username.
      * The publication date is set by Oracle when the row is inserted.

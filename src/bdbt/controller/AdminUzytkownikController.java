@@ -254,16 +254,16 @@ public class AdminUzytkownikController {
         if (cNazwisko.isEmpty() || cNazwisko.length() > 60) {
             errors.add("Nazwisko jest wymagane i może mieć maksymalnie 60 znaków.");
         }
-        if (!UserValidation.isValidUsername(cUsername)) {
+        if (UserValidation.isInvalidUsername(cUsername)) {
             errors.add("Login musi mieć 3–30 znaków (litery, cyfry, ., _ lub -).");
         }
         if (!VALID_GENDERS.contains(cPlec)) {
             errors.add("Wybierz poprawną płeć.");
         }
-        if (!UserValidation.isValidEmail(cEmail)) {
+        if (UserValidation.isInvalidEmail(cEmail)) {
             errors.add("Podaj poprawny adres e-mail w formacie nazwa@domena (np. jan@domena.pl).");
         }
-        if (!UserValidation.isValidPhone(cTel)) {
+        if (UserValidation.isInvalidPhone(cTel)) {
             errors.add("Numer telefonu musi mieć od 9 do 13 znaków (wyłącznie cyfry lub + na początku).");
         }
         if (!VALID_ROLES.contains(cRola)) {

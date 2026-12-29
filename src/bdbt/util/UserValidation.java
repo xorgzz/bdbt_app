@@ -54,21 +54,21 @@ public final class UserValidation {
         return hasPlus ? "+" + grouped : grouped.toString();
     }
 
-    /** Checks the normalized phone number against the accepted digit and prefix rules. */
-    public static boolean isValidPhone(String normalizedPhone) {
-        return normalizedPhone != null && PHONE_PATTERN.matcher(normalizedPhone).matches();
+    /** Reports whether a normalized phone number violates the accepted digit and prefix rules. */
+    public static boolean isInvalidPhone(String normalizedPhone) {
+        return normalizedPhone == null || !PHONE_PATTERN.matcher(normalizedPhone).matches();
     }
 
-    /** Checks the email shape and the database column's maximum length. */
-    public static boolean isValidEmail(String email) {
-        return email != null
-                && !email.isEmpty()
-                && email.length() <= 100
-                && EMAIL_PATTERN.matcher(email).matches();
+    /** Reports whether an email violates the accepted shape or database column limit. */
+    public static boolean isInvalidEmail(String email) {
+        return email == null
+                || email.isEmpty()
+                || email.length() > 100
+                || !EMAIL_PATTERN.matcher(email).matches();
     }
 
-    /** Checks that a username has 3–30 letters, digits, dots, underscores, or hyphens. */
-    public static boolean isValidUsername(String username) {
-        return username != null && USERNAME_PATTERN.matcher(username).matches();
+    /** Reports whether a username violates the allowed characters or length. */
+    public static boolean isInvalidUsername(String username) {
+        return username == null || !USERNAME_PATTERN.matcher(username).matches();
     }
 }

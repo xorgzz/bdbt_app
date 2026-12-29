@@ -58,16 +58,16 @@ public class RejestracjaController {
         if (cLastName.isEmpty() || cLastName.length() > 60) {
             errors.add("Nazwisko jest wymagane i może mieć maksymalnie 60 znaków.");
         }
-        if (!UserValidation.isValidUsername(cUsername)) {
+        if (UserValidation.isInvalidUsername(cUsername)) {
             errors.add("Login musi mieć 3–30 znaków (litery, cyfry, ., _ lub -).");
         }
         if (!cGender.equals("K") && !cGender.equals("M")) {
             errors.add("Wybierz płeć.");
         }
-        if (!UserValidation.isValidEmail(cEmail)) {
+        if (UserValidation.isInvalidEmail(cEmail)) {
             errors.add("Podaj poprawny adres e-mail w formacie nazwa@domena (np. jan@domena.pl).");
         }
-        if (!UserValidation.isValidPhone(cPhone)) {
+        if (UserValidation.isInvalidPhone(cPhone)) {
             errors.add("Numer telefonu musi mieć od 9 do 13 znaków (wyłącznie cyfry lub + na początku).");
         }
         if (password.length() < 8 || password.length() > 72) {

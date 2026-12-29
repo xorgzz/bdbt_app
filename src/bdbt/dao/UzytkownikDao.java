@@ -93,7 +93,7 @@ public class UzytkownikDao {
 
     /** Creates a user and optionally a matching {@code Wspinacze} or {@code Przewodnicy} row. */
     @Transactional
-    public int create(Uzytkownik user, String passwordHash) {
+    public void create(Uzytkownik user, String passwordHash) {
         Integer nextId = jdbc.queryForObject("SELECT seq_uzytkownicy.NEXTVAL FROM dual", Integer.class);
         if (nextId == null) {
             throw new IllegalStateException("Nie udało się pobrać kolejnego ID z sekwencji seq_uzytkownicy.");
@@ -115,7 +115,6 @@ public class UzytkownikDao {
                 user.rola());
 
         syncSubtype(nextId, user);
-        return nextId;
     }
 
     /**

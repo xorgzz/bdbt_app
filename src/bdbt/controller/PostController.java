@@ -7,6 +7,7 @@ import bdbt.model.Post;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
@@ -41,7 +42,7 @@ public class PostController {
     public String allPosts(Model model, Principal principal, Authentication authentication) {
         List<Post> posts = postDao.findAll();
         Set<Integer> ownedPostIds = posts.stream()
-                .filter(post -> post.autorLogin().equals(principal.getName()))
+                .filter(post -> Objects.equals(post.autorLogin(), principal.getName()))
                 .map(Post::id)
                 .collect(Collectors.toSet());
 
@@ -237,13 +238,13 @@ public class PostController {
                                        Authentication authentication) {
         List<Komentarz> komentarze = komentarzDao.findByPostId(post.id());
         Set<Integer> ownedKomentarzIds = komentarze.stream()
-                .filter(komentarz -> komentarz.autorLogin().equals(username))
+                .filter(komentarz -> Objects.equals(komentarz.autorLogin(), username))
                 .map(Komentarz::id)
                 .collect(Collectors.toSet());
 
         model.addAttribute("post", post);
         model.addAttribute("komentarze", komentarze);
-        model.addAttribute("ownsPost", post.autorLogin().equals(username));
+        model.addAttribute("ownsPost", Objects.equals(post.autorLogin(), username));
         model.addAttribute("ownedKomentarzIds", ownedKomentarzIds);
         model.addAttribute("isAdmin", hasAdminRole(authentication));
     }
@@ -257,7 +258,7 @@ public class PostController {
     private Post requireOwnedPost(int postId, String username) {
         Post post = postDao.findById(postId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (!post.autorLogin().equals(username)) {
+        if (!Objects.equals(post.autorLogin(), username)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return post;
@@ -304,6 +305,6 @@ public class PostController {
 
     private boolean hasAdminRole(Authentication authentication) {
         return authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

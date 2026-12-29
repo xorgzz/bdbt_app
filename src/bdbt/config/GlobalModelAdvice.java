@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class GlobalModelAdvice {
 
     @ModelAttribute("loggedIn")
+    @SuppressWarnings("unused")
     public boolean loggedIn(Principal principal) {
         return principal != null;
     }
