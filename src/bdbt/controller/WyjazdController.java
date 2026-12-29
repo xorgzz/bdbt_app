@@ -66,7 +66,7 @@ public class WyjazdController {
                     return "admin/edytuj-wyjazd";
                 })
                 .orElseGet(() -> {
-                    redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+                    redirect.addFlashAttribute("blad", "Nie znaleziono wyjazdu.");
                     return "redirect:/admin/wyjazdy";
                 });
     }
@@ -124,7 +124,7 @@ public class WyjazdController {
                          Model model, RedirectAttributes redirect) {
         Wyjazd existing = repo.findByNr(nr).orElse(null);
         if (existing == null) {
-            redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+            redirect.addFlashAttribute("blad", "Nie znaleziono wyjazdu.");
             return "redirect:/admin/wyjazdy";
         }
 
@@ -140,7 +140,7 @@ public class WyjazdController {
             if (!repo.aktualizuj(nr, trip.nazwa().trim(), trip.cel().trim(), trip.od(),
                     trip.doDnia(), trip.cena(), cleanOptional(opis), poziomTrudnosci,
                     trip.nrPrzewodnika(), trip.nrTransportu())) {
-                redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+                redirect.addFlashAttribute("blad", "Nie znaleziono wyjazdu.");
             }
         } catch (DataAccessException e) {
             String error = tripDatabaseError(e);
@@ -164,13 +164,13 @@ public class WyjazdController {
         WynikZapisu wynik = repo.zapisz(nr, principal.getName());
         switch (wynik) {
             case ZAPISANO -> redirect.addFlashAttribute("komunikat", "Zapisano na wyjazd.");
-            case JUZ_ZAPISANY -> redirect.addFlashAttribute("komunikat", "Jesteś już zapisany na ten wyjazd.");
-            case BRAK_WYJAZDU -> redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
-            case BRAK_POLISY -> redirect.addFlashAttribute("komunikat",
-                    "Zapis na wyjazd wymaga numeru polisy NNW w profilu. Uzupełnij go w swoim profilu.");
-            case NIEWAZNA_LICENCJA -> redirect.addFlashAttribute("komunikat",
+            case JUZ_ZAPISANY -> redirect.addFlashAttribute("informacja", "Jesteś już zapisany na ten wyjazd.");
+            case BRAK_WYJAZDU -> redirect.addFlashAttribute("blad", "Nie znaleziono wyjazdu.");
+            case BRAK_POLISY -> redirect.addFlashAttribute("blad",
+                    "Dodaj numer polisy NNW w profilu, aby zapisać się na wyjazd.");
+            case NIEWAZNA_LICENCJA -> redirect.addFlashAttribute("blad",
                     "Licencja przewodnika nie obejmuje całego terminu tego wyjazdu.");
-            case NIE_ZAPISANO -> redirect.addFlashAttribute("komunikat",
+            case NIE_ZAPISANO -> redirect.addFlashAttribute("blad",
                     "Nie udało się zapisać na wyjazd. Spróbuj ponownie.");
         }
         return "redirect:/wyjazdy";
@@ -182,7 +182,7 @@ public class WyjazdController {
         if (repo.wypisz(nr, principal.getName())) {
             redirect.addFlashAttribute("komunikat", "Wypisano z wyjazdu.");
         } else {
-            redirect.addFlashAttribute("komunikat", "Nie byłeś zapisany na ten wyjazd.");
+            redirect.addFlashAttribute("blad", "Nie byłeś zapisany na ten wyjazd.");
         }
         return "redirect:/wyjazdy";
     }
@@ -194,7 +194,7 @@ public class WyjazdController {
         if (repo.wypisz(nr, username)) {
             redirect.addFlashAttribute("komunikat", "Usunięto użytkownika " + username + " z wyjazdu.");
         } else {
-            redirect.addFlashAttribute("komunikat", "Nie znaleziono takiego zapisu na wyjazd.");
+            redirect.addFlashAttribute("blad", "Nie znaleziono takiego zapisu na wyjazd.");
         }
         return "redirect:/admin/wyjazdy/" + nr + "/edytuj";
     }
@@ -204,11 +204,11 @@ public class WyjazdController {
                                 @RequestParam(defaultValue = "") String status,
                                 RedirectAttributes redirect) {
         if (!WyjazdRepository.STATUSY_PLATNOSCI.contains(status)) {
-            redirect.addFlashAttribute("komunikat", "Wybierz prawidłowy status płatności.");
+            redirect.addFlashAttribute("blad", "Wybierz prawidłowy status płatności.");
         } else if (repo.zmienStatusPlatnosci(nr, username, status)) {
             redirect.addFlashAttribute("komunikat", "Zmieniono status płatności.");
         } else {
-            redirect.addFlashAttribute("komunikat", "Nie znaleziono uczestnika tego wyjazdu.");
+            redirect.addFlashAttribute("blad", "Nie znaleziono uczestnika tego wyjazdu.");
         }
         return "redirect:/admin/wyjazdy/" + nr + "/edytuj";
     }

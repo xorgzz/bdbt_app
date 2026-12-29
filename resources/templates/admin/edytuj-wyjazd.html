@@ -13,10 +13,12 @@
             <a th:href="@{/admin/wyjazdy}" class="btn-back-link">← Wróć do zarządzania wyjazdami</a>
         </div>
 
-        <h1 class="h3 fw-bold mb-4" th:text="|Edytuj wyjazd: ${wyjazd.nazwa()}|">Edytuj wyjazd</h1>
+        <h1 class="mb-4" th:text="|Edytuj wyjazd: ${wyjazd.nazwa()}|">Edytuj wyjazd</h1>
 
-        <div th:if="${komunikat}" class="alert alert-info rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
-        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="alert alert-danger rounded-3 shadow-sm mb-4" role="alert">
+        <div th:if="${komunikat}" class="alert alert-success mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${informacja}" class="alert alert-info mb-4" role="status" th:text="${informacja}"></div>
+        <div th:if="${blad}" class="alert alert-danger mb-4" role="alert" th:text="${blad}"></div>
+        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="alert alert-danger mb-4" role="alert">
             <ul class="mb-0">
                 <li th:each="error : ${errors}" th:text="${error}">błąd</li>
             </ul>
@@ -91,7 +93,7 @@
             </div>
         </form>
 
-        <section class="post-card post-card--static">
+        <section class="mb-4">
             <div class="d-flex align-items-center justify-content-between px-4 py-3 border-bottom bg-light">
                 <h2 class="h5 fw-bold mb-0">
                     Zapisani uczestnicy
@@ -101,12 +103,12 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-striped table-hover align-middle mb-0">
+                <table class="table table-striped align-middle mb-0">
                     <thead class="table-light">
                     <tr>
                         <th scope="col">Imię</th>
                         <th scope="col">Nazwisko</th>
-                        <th scope="col">Username</th>
+                        <th scope="col">Nazwa użytkownika</th>
                         <th scope="col">Profil</th>
                         <th scope="col">Poziom</th>
                         <th scope="col">Płatność</th>
@@ -124,7 +126,7 @@
                         <td>
                             <span th:if="${u.typProfilu() == 'WSPINACZ'}" class="badge bg-success">Wspinacz</span>
                             <span th:if="${u.typProfilu() == 'PRZEWODNIK'}" class="badge bg-primary">Przewodnik</span>
-                            <span th:if="${u.typProfilu() == 'BRAK'}" class="badge bg-light text-dark border">Brak</span>
+                            <span th:if="${u.typProfilu() == 'BRAK'}" class="badge bg-light text-dark border">Bez profilu</span>
                         </td>
                         <td>
                             <span th:if="${u.typProfilu() == 'WSPINACZ'}"

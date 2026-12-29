@@ -13,8 +13,9 @@
             <a th:href="@{/posty}" class="btn-back-link">← Wróć do postów</a>
         </div>
 
-        <div th:if="${komunikat}" class="alert alert-success rounded-3 shadow-sm" role="status" th:text="${komunikat}"></div>
-        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="alert alert-danger rounded-3 shadow-sm" role="alert">
+        <div th:if="${komunikat}" class="alert alert-success" role="status" th:text="${komunikat}"></div>
+        <div th:if="${blad}" class="alert alert-danger" role="alert" th:text="${blad}"></div>
+        <div th:if="${errors != null and !#lists.isEmpty(errors)}" class="alert alert-danger" role="alert">
             <p th:each="error : ${errors}" th:text="${error}" class="mb-1"></p>
         </div>
 

@@ -8,9 +8,9 @@
 <th:block th:replace="~{fragments :: header}"></th:block>
 
 <main class="auth-bg py-5">
-    <div class="container" style="max-width: 720px;">
-        <h1 class="h3 mb-4">Mój profil wspinacza</h1>
-        <p>Uzupełnij lub zaktualizuj swoje dane wspinaczkowe.</p>
+    <div class="container auth-container">
+        <h1 class="mb-2">Mój profil</h1>
+        <p class="text-muted mb-4">Uzupełnij dane wspinaczkowe.</p>
 
         <div class="alert alert-success" role="status" th:if="${komunikat}" th:text="${komunikat}"></div>
         <div class="alert alert-danger" role="alert" th:if="${errors != null and !#lists.isEmpty(errors)}">
@@ -29,17 +29,17 @@
                 <label for="poziomZaawansowania" class="form-label">Poziom zaawansowania</label>
                 <select id="poziomZaawansowania" name="poziomZaawansowania" class="form-select" required>
                     <option value="" disabled th:selected="${poziomZaawansowania == null or poziomZaawansowania.isEmpty()}">Wybierz poziom</option>
-                    <option value="początkujący" th:selected="${poziomZaawansowania == 'początkujący'}">początkujący</option>
-                    <option value="średni" th:selected="${poziomZaawansowania == 'średni'}">średni</option>
-                    <option value="zaawansowany" th:selected="${poziomZaawansowania == 'zaawansowany'}">zaawansowany</option>
+                    <option value="początkujący" th:selected="${poziomZaawansowania == 'początkujący'}">Początkujący</option>
+                    <option value="średni" th:selected="${poziomZaawansowania == 'średni'}">Średni</option>
+                    <option value="zaawansowany" th:selected="${poziomZaawansowania == 'zaawansowany'}">Zaawansowany</option>
                 </select>
             </div>
             <div class="mb-3">
-                <label for="nrPolisyNnw" class="form-label">Nr polisy NNW (opcjonalnie)</label>
+                <label for="nrPolisyNnw" class="form-label">Numer polisy NNW (opcjonalnie)</label>
                 <input type="text" id="nrPolisyNnw" name="nrPolisyNnw" class="form-control"
                        maxlength="30" th:value="${nrPolisyNnw}">
             </div>
-            <button type="submit" class="btn btn-green">Zapisz dane wspinaczkowe</button>
+            <button type="submit" class="btn btn-green">Zapisz zmiany</button>
         </form>
     </div>
 </main>

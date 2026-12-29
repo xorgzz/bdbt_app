@@ -13,15 +13,19 @@
 <header class="site-header py-3" th:fragment="header">
 	<div class="container d-flex justify-content-between align-items-center">
 		<a class="brand fs-5" th:href="@{/}">⛰ Klub Wysokogórski</a>
-		<div class="d-flex gap-2" th:unless="${loggedIn}">
-			<a th:href="@{/login}" class="btn btn-outline-light">Zaloguj się</a>
-			<a th:href="@{/register}" class="btn btn-green">Zarejestruj się</a>
+		<div class="d-flex gap-2">
+			<div class="d-flex gap-2" th:unless="${loggedIn}">
+				<a th:href="@{/login}" class="btn btn-outline-light">Zaloguj się</a>
+				<a th:href="@{/register}" class="btn btn-green">Załóż konto</a>
+			</div>
+			<div class="d-flex gap-2" th:if="${loggedIn}">
+				<a th:href="@{/profil}" class="btn btn-outline-light">Mój profil</a>
+				<!-- POST /logout z tokenem CSRF (th:action dodaje go automatycznie) -->
+				<form th:action="@{/logout}" method="post" class="m-0">
+					<button type="submit" class="btn btn-green">Wyloguj się</button>
+				</form>
+			</div>
 		</div>
-		<!-- POST /logout z tokenem CSRF (th:action dodaje go automatycznie) -->
-		<a th:if="${loggedIn}" th:href="@{/profil}" class="btn btn-outline-light">Mój profil</a>
-		<form th:if="${loggedIn}" th:action="@{/logout}" method="post" class="m-0">
-			<button type="submit" class="btn btn-green">Wyloguj się</button>
-		</form>
 	</div>
 </header>
 

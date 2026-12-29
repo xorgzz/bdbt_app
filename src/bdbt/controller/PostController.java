@@ -148,7 +148,7 @@ public class PostController {
         }
 
         if (komentarzDao.create(postId, tresc.trim(), principal.getName()) != 1) {
-            redirect.addFlashAttribute("komunikat", "Nie udało się dodać komentarza.");
+            redirect.addFlashAttribute("blad", "Nie udało się dodać komentarza.");
         } else {
             redirect.addFlashAttribute("komunikat", "Dodano komentarz.");
         }

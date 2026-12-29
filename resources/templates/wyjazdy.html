@@ -13,10 +13,10 @@
             <a th:href="@{/panel}" class="btn-back-link">← Wróć do panelu administratora</a>
         </div>
 
-        <section class="posts-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <section class="page-intro">
             <div>
-                <h1 class="h2 fw-bold mb-1">Wyjazdy klubowe</h1>
-                <p class="text-muted mb-0">Nadchodzące wyprawy górskie – wybierz cel i zapisz się na wyjazd.</p>
+                <h1>Wyjazdy klubowe</h1>
+                <p class="text-muted">Sprawdź szczegóły i zapisz się na wyjazd.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a th:href="@{/posty}" class="btn btn-outline-success">Posty</a>
@@ -24,12 +24,14 @@
             </div>
         </section>
 
-        <div th:if="${komunikat}" class="alert alert-info rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${komunikat}" class="alert alert-success mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${informacja}" class="alert alert-info mb-4" role="status" th:text="${informacja}"></div>
+        <div th:if="${blad}" class="alert alert-danger mb-4" role="alert" th:text="${blad}"></div>
 
         <div th:if="${#lists.isEmpty(wyjazdy)}" class="post-empty">
-            <div class="post-empty-icon">🧭</div>
             <h2 class="h5 fw-bold mb-2">Brak zaplanowanych wyjazdów</h2>
-            <p class="text-muted mb-0">Wkrótce pojawią się nowe terminy wypraw klubowych.</p>
+            <p class="text-muted mb-0">Zobacz relacje klubowe z wcześniejszych wypraw.</p>
+            <a th:href="@{/posty}" class="btn btn-outline-secondary mt-3">Zobacz relacje</a>
         </div>
 
         <div class="row g-4" th:unless="${#lists.isEmpty(wyjazdy)}">
@@ -37,7 +39,6 @@
                 <article class="trip-card">
                     <div class="trip-card-body">
                         <div class="d-flex align-items-start gap-3">
-                            <span class="trip-icon" aria-hidden="true">🧭</span>
                             <div class="min-w-0">
                                 <h2 class="h5 fw-bold mb-1" th:text="${w.nazwa()}">Wyprawa testowa</h2>
                                 <p class="text-muted mb-0" th:text="|Cel: ${w.cel()}|">Cel: Rysy</p>
@@ -46,11 +47,9 @@
 
                         <div class="trip-meta">
                             <div class="trip-meta-row">
-                                <span aria-hidden="true">📅</span>
-                                <span th:text="|${w.od()} – ${w.doDnia()}|">2027-02-09 – 2027-02-12</span>
+                                <span th:text="|Termin: ${w.od()} – ${w.doDnia()}|">Termin: 2027-02-09 – 2027-02-12</span>
                             </div>
                             <div class="trip-meta-row">
-                                <span aria-hidden="true">🏷️</span>
                                 <span class="post-date" th:text="|Wyjazd #${w.nr()}|">Wyjazd #1</span>
                             </div>
                         </div>
@@ -65,8 +64,7 @@
                         </form>
                         <form th:if="${zapisaneWyjazdy.contains(w.nr())}"
                               th:action="@{/wyjazdy/{nr}/wypisz(nr=${w.nr()})}" method="post" class="m-0">
-                            <button type="submit" class="btn btn-enrolled"
-                                    title="Kliknij, aby wypisać się z wyjazdu">✓ Jesteś zapisany</button>
+                            <button type="submit" class="btn btn-enrolled">Wypisz się</button>
                         </form>
                     </div>
                 </article>

@@ -13,10 +13,10 @@
             <a th:href="@{/panel}" class="btn-back-link">← Wróć do panelu administratora</a>
         </div>
 
-        <section class="posts-hero d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <section class="page-intro">
             <div>
-                <h1 class="h2 fw-bold mb-1">Posty społeczności</h1>
-                <p class="text-muted mb-0">Relacje z wypraw, zdjęcia ze szlaków i dyskusje klubowe.</p>
+                <h1>Posty Społeczności</h1>
+                <p class="text-muted">Historie ze szlaków i rozmowy klubowiczów.</p>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a th:href="@{/wyjazdy}" class="btn btn-outline-success">Wyjazdy</a>
@@ -24,13 +24,13 @@
             </div>
         </section>
 
-        <div th:if="${komunikat}" class="alert alert-success rounded-3 shadow-sm mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${komunikat}" class="alert alert-success mb-4" role="status" th:text="${komunikat}"></div>
+        <div th:if="${blad}" class="alert alert-danger mb-4" role="alert" th:text="${blad}"></div>
 
         <div th:if="${#lists.isEmpty(posts)}" class="post-empty">
-            <div class="post-empty-icon">🏔</div>
-            <h2 class="h5 fw-bold mb-2">Nie ma jeszcze żadnych postów</h2>
-            <p class="text-muted mb-3">Podziel się pierwszą relacją z wycieczki w góry.</p>
-            <a th:href="@{/posty/nowy}" class="btn btn-green">Dodaj pierwszy post</a>
+            <h2 class="h5 fw-bold mb-2">Nie ma jeszcze postów</h2>
+            <p class="text-muted mb-3">Możesz dodać pierwszy.</p>
+            <a th:href="@{/posty/nowy}" class="btn btn-green">Dodaj post</a>
         </div>
 
         <div class="d-flex flex-column gap-4">

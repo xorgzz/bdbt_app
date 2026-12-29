@@ -8,9 +8,9 @@
 <th:block th:replace="~{fragments :: header}"></th:block>
 
 <main class="auth-bg py-5">
-    <div class="container" style="max-width: 720px;">
-        <a th:href="@{/panel/uzytkownicy}" class="btn btn-link px-0 mb-2">← Wróć do listy użytkowników</a>
-        <h1 class="h3 mb-4"
+    <div class="container auth-container">
+        <a th:href="@{/panel/uzytkownicy}" class="btn-back-link d-inline-block mb-3">← Lista użytkowników</a>
+        <h1 class="mb-4"
             th:text="${editing} ? |Edytuj użytkownika: ${uzytkownik.username()}| : 'Dodaj użytkownika'">
             Formularz użytkownika
         </h1>
@@ -53,8 +53,8 @@
                 <div class="col-sm-3">
                     <label for="rola" class="form-label">Rola</label>
                     <select id="rola" name="rola" class="form-select" required>
-                        <option value="USER" th:selected="${uzytkownik.rola() == 'USER'}">USER</option>
-                        <option value="ADMIN" th:selected="${uzytkownik.rola() == 'ADMIN'}">ADMIN</option>
+                        <option value="USER" th:selected="${uzytkownik.rola() == 'USER'}">Użytkownik</option>
+                        <option value="ADMIN" th:selected="${uzytkownik.rola() == 'ADMIN'}">Administrator</option>
                     </select>
                 </div>
                 <div class="col-sm-7">
@@ -108,7 +108,7 @@
                         </select>
                     </div>
                     <div class="col-sm-4">
-                        <label for="nrPolisyNnw" class="form-label">Nr polisy NNW (opcjonalnie)</label>
+                        <label for="nrPolisyNnw" class="form-label">Numer polisy NNW (opcjonalnie)</label>
                         <input type="text" id="nrPolisyNnw" name="nrPolisyNnw" class="form-control"
                                maxlength="30" th:value="${uzytkownik.nrPolisyNnw()}">
                     </div>
