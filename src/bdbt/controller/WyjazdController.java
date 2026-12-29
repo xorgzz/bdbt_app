@@ -142,6 +142,8 @@ public class WyjazdController {
                     "Zapis na wyjazd wymaga numeru polisy NNW w profilu. Uzupełnij go w swoim profilu.");
             case NIEWAZNA_LICENCJA -> redirect.addFlashAttribute("komunikat",
                     "Licencja przewodnika nie obejmuje całego terminu tego wyjazdu.");
+            case NIE_ZAPISANO -> redirect.addFlashAttribute("komunikat",
+                    "Nie udało się zapisać na wyjazd. Spróbuj ponownie.");
         }
         return "redirect:/wyjazdy";
     }

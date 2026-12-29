@@ -35,7 +35,8 @@ public class WyjazdRepository {
         JUZ_ZAPISANY,
         BRAK_WYJAZDU,
         BRAK_POLISY,
-        NIEWAZNA_LICENCJA
+        NIEWAZNA_LICENCJA,
+        NIE_ZAPISANO
     }
 
     public static final List<String> STATUSY_PLATNOSCI =
@@ -188,7 +189,7 @@ public class WyjazdRepository {
                       AND (w.Przewodnik_nr_uzytkownika IS NULL
                            OR p.data_waznosci_licencji >= w.data_zakonczenia)
                     """, nrWyjazdu, username);
-            return inserted == 1 ? WynikZapisu.ZAPISANO : WynikZapisu.BRAK_POLISY;
+            return inserted == 1 ? WynikZapisu.ZAPISANO : WynikZapisu.NIE_ZAPISANO;
         } catch (DuplicateKeyException e) {
             return WynikZapisu.JUZ_ZAPISANY;
         }

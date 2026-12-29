@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Provides JDBC access to posts and maps database rows to {@link Post} records.
@@ -113,7 +114,9 @@ public class PostDao {
      *
      * @return the number of deleted rows; zero means the post is missing or not owned
      */
+    @Transactional
     public int deleteOwned(int id, String username) {
+        deleteCommentsByPostId(id);
         return jdbc.update("""
                 DELETE FROM Posty
                 WHERE nr_posta = ?
@@ -127,8 +130,14 @@ public class PostDao {
      * Deletes a post by ID without checking ownership.
      * Call only after administrator authorization has been verified.
      */
+    @Transactional
     public int deleteById(int id) {
+        deleteCommentsByPostId(id);
         return jdbc.update("DELETE FROM Posty WHERE nr_posta = ?", id);
+    }
+
+    private void deleteCommentsByPostId(int postId) {
+        jdbc.update("DELETE FROM Komentarze WHERE Post_nr_posta = ?", postId);
     }
 
     /** Converts a database row, including the joined username, into a post model. */
