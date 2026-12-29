@@ -28,27 +28,61 @@
                 <div class="col-md-6">
                     <label for="nazwa" class="form-label fw-semibold">Nazwa wyjazdu</label>
                     <input id="nazwa" name="nazwa" class="form-control" maxlength="100"
-                           th:value="${wyjazd.nazwa()}" required>
+                           th:value="${formNazwa}" required>
                 </div>
                 <div class="col-md-6">
                     <label for="cel" class="form-label fw-semibold">Cel podróży</label>
                     <input id="cel" name="cel" class="form-control" maxlength="100"
-                           th:value="${wyjazd.cel()}" required>
+                           th:value="${formCel}" required>
                 </div>
                 <div class="col-md-4">
                     <label for="od" class="form-label fw-semibold">Data rozpoczęcia</label>
                     <input id="od" type="date" name="od" class="form-control"
-                           th:value="${wyjazd.od()}" required>
+                           th:value="${formOd}" required>
                 </div>
                 <div class="col-md-4">
                     <label for="doDnia" class="form-label fw-semibold">Data zakończenia</label>
                     <input id="doDnia" type="date" name="doDnia" class="form-control"
-                           th:value="${wyjazd.doDnia()}" required>
+                           th:value="${formDoDnia}" required>
                 </div>
                 <div class="col-md-4">
                     <label for="cena" class="form-label fw-semibold">Cena (zł)</label>
                     <input id="cena" type="number" name="cena" class="form-control" min="0"
-                           step="0.01" th:value="${wyjazd.cena()}" required>
+                           step="0.01" th:value="${formCena}" required>
+                </div>
+                <div class="col-md-6">
+                    <label for="nrPrzewodnika" class="form-label fw-semibold">Przewodnik (opcjonalnie)</label>
+                    <select id="nrPrzewodnika" name="nrPrzewodnika" class="form-select">
+                        <option value="">Bez przewodnika</option>
+                        <option th:each="p : ${przewodnicy}" th:value="${p.nrUzytkownika()}"
+                                th:selected="${formNrPrzewodnika == #strings.toString(p.nrUzytkownika())}"
+                                th:text="|${p.imie()} ${p.nazwisko()} (licencja do ${p.dataWaznosciLicencji()})|">
+                            Przewodnik
+                        </option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="nrTransportu" class="form-label fw-semibold">Transport</label>
+                    <select id="nrTransportu" name="nrTransportu" class="form-select" required>
+                        <option value="">Wybierz transport</option>
+                        <option th:each="t : ${srodkiTransportu}" th:value="${t.nr()}"
+                                th:selected="${formNrTransportu == #strings.toString(t.nr())}"
+                                th:text="${t.nazwa()}">Autokar</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label for="poziomTrudnosci" class="form-label fw-semibold">Poziom trudności</label>
+                    <select id="poziomTrudnosci" name="poziomTrudnosci" class="form-select" required>
+                        <option value="">Wybierz poziom</option>
+                        <option th:each="poziom : ${poziomyTrudnosci}" th:value="${poziom}"
+                                th:selected="${formPoziomTrudnosci == poziom}"
+                                th:text="${poziom}">średnia</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label for="opis" class="form-label fw-semibold">Opis</label>
+                    <textarea id="opis" name="opis" class="form-control" rows="3" maxlength="800"
+                              th:text="${formOpis}"></textarea>
                 </div>
             </div>
             <div class="d-flex gap-2 mt-4">
@@ -75,12 +109,13 @@
                         <th scope="col">Username</th>
                         <th scope="col">Profil</th>
                         <th scope="col">Poziom</th>
+                        <th scope="col">Płatność</th>
                         <th scope="col" class="text-end">Akcje</th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(uczestnicy)}">
-                        <td colspan="6" class="text-center text-muted py-4">Brak zapisanych użytkowników na ten wyjazd.</td>
+                        <td colspan="7" class="text-center text-muted py-4">Brak zapisanych użytkowników na ten wyjazd.</td>
                     </tr>
                     <tr th:each="u : ${uczestnicy}">
                         <td th:text="${u.imie()}">Paweł</td>
@@ -95,6 +130,19 @@
                             <span th:if="${u.typProfilu() == 'WSPINACZ'}"
                                   th:text="${u.poziomZaawansowania() != null ? u.poziomZaawansowania() : '—'}">średni</span>
                             <span th:unless="${u.typProfilu() == 'WSPINACZ'}" class="text-muted">—</span>
+                        </td>
+                        <td>
+                            <form th:action="@{/admin/wyjazdy/{nr}/uczestnicy/platnosc(nr=${wyjazd.nr()})}"
+                                  method="post" class="d-flex gap-2 m-0">
+                                <input type="hidden" name="username" th:value="${u.username()}">
+                                <select name="status" class="form-select form-select-sm" aria-label="Status płatności">
+                                    <option th:each="status : ${dostepneStatusyPlatnosci}"
+                                            th:value="${status}"
+                                            th:selected="${statusyPlatnosci[u.username()] == status}"
+                                            th:text="${status}">oczekuje</option>
+                                </select>
+                                <button type="submit" class="btn btn-outline-success btn-sm">Zapisz</button>
+                            </form>
                         </td>
                         <td class="text-end text-nowrap">
                             <form th:action="@{/admin/wyjazdy/{nr}/uczestnicy/usun(nr=${wyjazd.nr()})}"

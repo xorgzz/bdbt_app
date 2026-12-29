@@ -6,9 +6,9 @@ import bdbt.repository.WyjazdRepository.WynikZapisu;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,13 +18,15 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 public class WyjazdController {
 
+    private static final List<String> POZIOMY_TRUDNOSCI =
+            List.of("łatwa", "średnia", "trudna");
+
     private final WyjazdRepository repo;
 
     public WyjazdController(WyjazdRepository repo) {
         this.repo = repo;
     }
 
-    /** Wyświetla użytkownikowi aktualną listę dostępnych wyjazdów. */
     @GetMapping("/wyjazdy")
     public String lista(Model model, Principal principal, Authentication authentication) {
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
@@ -35,15 +37,12 @@ public class WyjazdController {
         return "wyjazdy";
     }
 
-    /** Przygotowuje panel zarządzania wyjazdami. */
     @GetMapping("/admin/wyjazdy")
     public String panelAdmina(Model model) {
-        model.addAttribute("wyjazdy", repo.findAll());
-        model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
+        przygotujPanel(model, List.of(), "", "", "", "", "", "", "", "", "");
         return "admin/wyjazdy";
     }
 
-    /** Wyświetla formularz edycji wskazanego wyjazdu oraz listę jego uczestników. */
     @GetMapping("/admin/wyjazdy/{nr}/edytuj")
     public String formularzEdycji(@PathVariable int nr, Model model,
                                    RedirectAttributes redirect) {
@@ -51,6 +50,15 @@ public class WyjazdController {
                 .map(wyjazd -> {
                     model.addAttribute("wyjazd", wyjazd);
                     model.addAttribute("uczestnicy", repo.findUczestnicy(nr));
+                    model.addAttribute("statusyPlatnosci", repo.findStatusyPlatnosci(nr));
+                    model.addAttribute("dostepneStatusyPlatnosci",
+                            WyjazdRepository.STATUSY_PLATNOSCI);
+                    przygotujSlowniki(model);
+                    ustawFormularz(model, wyjazd.nazwa(), wyjazd.cel(), wyjazd.od().toString(),
+                            wyjazd.doDnia().toString(), wyjazd.cena().toPlainString(),
+                            wyjazd.opis(), wyjazd.poziomTrudnosci(),
+                            String.valueOf(wyjazd.nrTransportu()),
+                            wyjazd.nrPrzewodnika() == null ? "" : wyjazd.nrPrzewodnika().toString());
                     return "admin/edytuj-wyjazd";
                 })
                 .orElseGet(() -> {
@@ -59,53 +67,69 @@ public class WyjazdController {
                 });
     }
 
-    /** Waliduje dane formularza i dodaje nowy wyjazd. */
     @PostMapping("/admin/wyjazdy")
-    public String dodaj(@RequestParam String nazwa, @RequestParam String cel,
-                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate od,
-                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate doDnia,
-                        @RequestParam BigDecimal cena, Model model) {
-        List<String> errors = walidujWyjazd(nazwa, cel, od, doDnia, cena);
+    public String dodaj(@RequestParam(defaultValue = "") String nazwa,
+                        @RequestParam(defaultValue = "") String cel,
+                        @RequestParam(defaultValue = "") String od,
+                        @RequestParam(defaultValue = "") String doDnia,
+                        @RequestParam(defaultValue = "") String cena,
+                        @RequestParam(defaultValue = "") String opis,
+                        @RequestParam(defaultValue = "") String poziomTrudnosci,
+                        @RequestParam(defaultValue = "") String nrPrzewodnika,
+                        @RequestParam(defaultValue = "") String nrTransportu,
+                        Model model) {
+        ParsedTrip trip = parseTrip(nazwa, cel, od, doDnia, cena, opis,
+                poziomTrudnosci, nrPrzewodnika, nrTransportu);
+        List<String> errors = validateTrip(trip);
         if (!errors.isEmpty()) {
-            model.addAttribute("wyjazdy", repo.findAll());
-            model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
-            model.addAttribute("errors", errors);
+            przygotujPanel(model, errors, nazwa, cel, od, doDnia, cena, opis,
+                    poziomTrudnosci, nrTransportu, nrPrzewodnika);
             return "admin/wyjazdy";
         }
-
-        if (!repo.dodaj(nazwa.trim(), cel.trim(), od, doDnia, cena)) {
-            model.addAttribute("wyjazdy", repo.findAll());
-            model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
-            model.addAttribute("errors", List.of("Brak środków transportu w bazie danych (tabela Srodki_Transportu)."));
+        if (!repo.dodaj(trip.nazwa().trim(), trip.cel().trim(), trip.od(), trip.doDnia(),
+                trip.cena(), cleanOptional(opis), poziomTrudnosci, trip.nrPrzewodnika(),
+                trip.nrTransportu())) {
+            przygotujPanel(model, List.of("Nie udało się dodać wyjazdu."), nazwa, cel, od,
+                    doDnia, cena, opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
             return "admin/wyjazdy";
         }
         return "redirect:/admin/wyjazdy";
     }
 
-    /** Waliduje i zapisuje zmiany istniejącego wyjazdu. */
     @PostMapping("/admin/wyjazdy/{nr}")
     public String edytuj(@PathVariable int nr,
-                         @RequestParam String nazwa,
-                         @RequestParam String cel,
-                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate od,
-                         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate doDnia,
-                         @RequestParam BigDecimal cena, Model model,
-                         RedirectAttributes redirect) {
-        List<String> errors = walidujWyjazd(nazwa, cel, od, doDnia, cena);
-        if (!errors.isEmpty()) {
-            model.addAttribute("wyjazd", new Wyjazd(nr, nazwa, cel, od, doDnia, cena));
-            model.addAttribute("uczestnicy", repo.findUczestnicy(nr));
-            model.addAttribute("errors", errors);
-            return "admin/edytuj-wyjazd";
+                         @RequestParam(defaultValue = "") String nazwa,
+                         @RequestParam(defaultValue = "") String cel,
+                         @RequestParam(defaultValue = "") String od,
+                         @RequestParam(defaultValue = "") String doDnia,
+                         @RequestParam(defaultValue = "") String cena,
+                         @RequestParam(defaultValue = "") String opis,
+                         @RequestParam(defaultValue = "") String poziomTrudnosci,
+                         @RequestParam(defaultValue = "") String nrPrzewodnika,
+                         @RequestParam(defaultValue = "") String nrTransportu,
+                         Model model, RedirectAttributes redirect) {
+        Wyjazd existing = repo.findByNr(nr).orElse(null);
+        if (existing == null) {
+            redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+            return "redirect:/admin/wyjazdy";
         }
 
-        if (!repo.aktualizuj(nr, nazwa.trim(), cel.trim(), od, doDnia, cena)) {
+        ParsedTrip trip = parseTrip(nazwa, cel, od, doDnia, cena, opis,
+                poziomTrudnosci, nrPrzewodnika, nrTransportu);
+        List<String> errors = validateTrip(trip);
+        if (!errors.isEmpty()) {
+            przygotujEdycje(model, nr, existing, errors, nazwa, cel, od, doDnia, cena,
+                    opis, poziomTrudnosci, nrTransportu, nrPrzewodnika);
+            return "admin/edytuj-wyjazd";
+        }
+        if (!repo.aktualizuj(nr, trip.nazwa().trim(), trip.cel().trim(), trip.od(),
+                trip.doDnia(), trip.cena(), cleanOptional(opis), poziomTrudnosci,
+                trip.nrPrzewodnika(), trip.nrTransportu())) {
             redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
         }
         return "redirect:/admin/wyjazdy";
     }
 
-    /** Rejestruje zalogowanego użytkownika na wyjeździe i przekazuje wynik do widoku. */
     @PostMapping("/wyjazdy/{nr}/zapisz")
     public String zapisz(@PathVariable int nr, Principal principal,
                          RedirectAttributes redirect) {
@@ -114,11 +138,14 @@ public class WyjazdController {
             case ZAPISANO -> redirect.addFlashAttribute("komunikat", "Zapisano na wyjazd.");
             case JUZ_ZAPISANY -> redirect.addFlashAttribute("komunikat", "Jesteś już zapisany na ten wyjazd.");
             case BRAK_WYJAZDU -> redirect.addFlashAttribute("komunikat", "Nie znaleziono wyjazdu.");
+            case BRAK_POLISY -> redirect.addFlashAttribute("komunikat",
+                    "Zapis na wyjazd wymaga numeru polisy NNW w profilu. Uzupełnij go w swoim profilu.");
+            case NIEWAZNA_LICENCJA -> redirect.addFlashAttribute("komunikat",
+                    "Licencja przewodnika nie obejmuje całego terminu tego wyjazdu.");
         }
         return "redirect:/wyjazdy";
     }
 
-    /** Wypisuje zalogowanego użytkownika z wyjazdu i przekazuje wynik do widoku. */
     @PostMapping("/wyjazdy/{nr}/wypisz")
     public String wypisz(@PathVariable int nr, Principal principal,
                          RedirectAttributes redirect) {
@@ -130,7 +157,6 @@ public class WyjazdController {
         return "redirect:/wyjazdy";
     }
 
-    /** Usuwa wskazanego użytkownika z listy uczestników wyjazdu i wraca na podstronę wyjazdu. */
     @PostMapping("/admin/wyjazdy/{nr}/uczestnicy/usun")
     public String usunUczestnika(@PathVariable int nr,
                                  @RequestParam String username,
@@ -143,29 +169,158 @@ public class WyjazdController {
         return "redirect:/admin/wyjazdy/" + nr + "/edytuj";
     }
 
-    /** Usuwa wyjazd wraz z jego zapisami uczestników. */
+    @PostMapping("/admin/wyjazdy/{nr}/uczestnicy/platnosc")
+    public String zmienPlatnosc(@PathVariable int nr, @RequestParam String username,
+                                @RequestParam(defaultValue = "") String status,
+                                RedirectAttributes redirect) {
+        if (!WyjazdRepository.STATUSY_PLATNOSCI.contains(status)) {
+            redirect.addFlashAttribute("komunikat", "Wybierz prawidłowy status płatności.");
+        } else if (repo.zmienStatusPlatnosci(nr, username, status)) {
+            redirect.addFlashAttribute("komunikat", "Zmieniono status płatności.");
+        } else {
+            redirect.addFlashAttribute("komunikat", "Nie znaleziono uczestnika tego wyjazdu.");
+        }
+        return "redirect:/admin/wyjazdy/" + nr + "/edytuj";
+    }
+
     @PostMapping("/admin/wyjazdy/{nr}/usun")
     public String usun(@PathVariable int nr) {
         repo.usun(nr);
         return "redirect:/admin/wyjazdy";
     }
 
-    /** Zbiera błędy walidacji wspólne dla dodawania i edycji wyjazdu. */
-    private List<String> walidujWyjazd(String nazwa, String cel, LocalDate od,
-                                       LocalDate doDnia, BigDecimal cena) {
+    private ParsedTrip parseTrip(String nazwa, String cel, String od, String doDnia,
+                                 String cena, String opis, String poziomTrudnosci,
+                                 String nrPrzewodnika, String nrTransportu) {
         List<String> errors = new ArrayList<>();
-        if (nazwa.isBlank() || nazwa.length() > 100) {
+        LocalDate start = parseDate(od, "Data rozpoczęcia", errors);
+        LocalDate end = parseDate(doDnia, "Data zakończenia", errors);
+        BigDecimal price = null;
+        try {
+            if (cena.isBlank()) {
+                errors.add("Cena jest wymagana.");
+            } else {
+                price = new BigDecimal(cena);
+            }
+        } catch (NumberFormatException e) {
+            errors.add("Podaj prawidłową cenę.");
+        }
+        Integer guide = parseOptionalInteger(nrPrzewodnika, "Przewodnik", errors);
+        Integer transport = parseOptionalInteger(nrTransportu, "Środek transportu", errors);
+        return new ParsedTrip(nazwa, cel, start, end, price, opis, poziomTrudnosci,
+                guide, transport, errors);
+    }
+
+    private List<String> validateTrip(ParsedTrip trip) {
+        List<String> errors = new ArrayList<>(trip.parseErrors());
+        if (trip.nazwa().isBlank() || trip.nazwa().length() > 100) {
             errors.add("Nazwa jest wymagana i może mieć maksymalnie 100 znaków.");
         }
-        if (cel.isBlank() || cel.length() > 100) {
+        if (trip.cel().isBlank() || trip.cel().length() > 100) {
             errors.add("Cel jest wymagany i może mieć maksymalnie 100 znaków.");
         }
-        if (doDnia.isBefore(od)) {
+        if (trip.od() != null && trip.doDnia() != null && trip.doDnia().isBefore(trip.od())) {
             errors.add("Data zakończenia nie może być wcześniejsza niż data rozpoczęcia.");
         }
-        if (cena.signum() < 0) {
+        if (trip.cena() != null && trip.cena().signum() < 0) {
             errors.add("Cena nie może być ujemna.");
+        }
+        if (trip.opis() != null && trip.opis().length() > 800) {
+            errors.add("Opis może mieć maksymalnie 800 znaków.");
+        }
+        if (!POZIOMY_TRUDNOSCI.contains(trip.poziomTrudnosci())) {
+            errors.add("Wybierz poziom trudności wyjazdu.");
+        }
+        if (trip.nrTransportu() == null) {
+            errors.add("Wybierz środek transportu.");
+        } else if (!repo.czyIstniejeTransport(trip.nrTransportu())) {
+            errors.add("Wybrany środek transportu nie istnieje.");
+        }
+        if (trip.nrPrzewodnika() != null && trip.doDnia() != null
+                && !repo.przewodnikWazny(trip.nrPrzewodnika(), trip.doDnia())) {
+            errors.add("Licencja wybranego przewodnika nie obejmuje daty zakończenia wyjazdu.");
         }
         return errors;
     }
+
+    private static LocalDate parseDate(String value, String label, List<String> errors) {
+        try {
+            if (value.isBlank()) {
+                errors.add(label + " jest wymagana.");
+                return null;
+            }
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            errors.add(label + " ma nieprawidłowy format.");
+            return null;
+        }
+    }
+
+    private static Integer parseOptionalInteger(String value, String label, List<String> errors) {
+        if (value.isBlank()) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(value);
+        } catch (NumberFormatException e) {
+            errors.add("Wybierz prawidłową wartość pola: " + label + ".");
+            return null;
+        }
+    }
+
+    private static String cleanOptional(String value) {
+        return value.isBlank() ? null : value.trim();
+    }
+
+    private void przygotujPanel(Model model, List<String> errors, String nazwa, String cel,
+                                String od, String doDnia, String cena, String opis,
+                                String poziomTrudnosci, String nrTransportu,
+                                String nrPrzewodnika) {
+        model.addAttribute("wyjazdy", repo.findAll());
+        model.addAttribute("liczbaUczestnikow", repo.findLiczbaUczestnikowWgWyjazdu());
+        model.addAttribute("errors", errors);
+        przygotujSlowniki(model);
+        ustawFormularz(model, nazwa, cel, od, doDnia, cena, opis, poziomTrudnosci,
+                nrTransportu, nrPrzewodnika);
+    }
+
+    private void przygotujEdycje(Model model, int nr, Wyjazd wyjazd, List<String> errors,
+                                 String nazwa, String cel, String od, String doDnia,
+                                 String cena, String opis, String poziomTrudnosci,
+                                 String nrTransportu, String nrPrzewodnika) {
+        model.addAttribute("wyjazd", wyjazd);
+        model.addAttribute("uczestnicy", repo.findUczestnicy(nr));
+        model.addAttribute("statusyPlatnosci", repo.findStatusyPlatnosci(nr));
+        model.addAttribute("dostepneStatusyPlatnosci", WyjazdRepository.STATUSY_PLATNOSCI);
+        model.addAttribute("errors", errors);
+        przygotujSlowniki(model);
+        ustawFormularz(model, nazwa, cel, od, doDnia, cena, opis,
+                poziomTrudnosci, nrTransportu, nrPrzewodnika);
+    }
+
+    private void przygotujSlowniki(Model model) {
+        model.addAttribute("srodkiTransportu", repo.findSrodkiTransportu());
+        model.addAttribute("przewodnicy", repo.findPrzewodnicy());
+        model.addAttribute("poziomyTrudnosci", POZIOMY_TRUDNOSCI);
+    }
+
+    private static void ustawFormularz(Model model, String nazwa, String cel, String od,
+                                       String doDnia, String cena, String opis,
+                                       String poziomTrudnosci, String nrTransportu,
+                                       String nrPrzewodnika) {
+        model.addAttribute("formNazwa", nazwa);
+        model.addAttribute("formCel", cel);
+        model.addAttribute("formOd", od);
+        model.addAttribute("formDoDnia", doDnia);
+        model.addAttribute("formCena", cena);
+        model.addAttribute("formOpis", opis);
+        model.addAttribute("formPoziomTrudnosci", poziomTrudnosci);
+        model.addAttribute("formNrTransportu", nrTransportu);
+        model.addAttribute("formNrPrzewodnika", nrPrzewodnika);
+    }
+
+    private record ParsedTrip(String nazwa, String cel, LocalDate od, LocalDate doDnia,
+                              BigDecimal cena, String opis, String poziomTrudnosci,
+                              Integer nrPrzewodnika, Integer nrTransportu,
+                              List<String> parseErrors) {}
 }

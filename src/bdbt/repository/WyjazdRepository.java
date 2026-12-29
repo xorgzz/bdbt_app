@@ -1,11 +1,14 @@
 package bdbt.repository;
 
 import bdbt.model.Uzytkownik;
+import bdbt.model.PrzewodnikWyjazdu;
+import bdbt.model.SrodekTransportu;
 import bdbt.model.Wyjazd;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,6 +19,7 @@ import java.util.Set;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.SqlParameterValue;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +33,15 @@ public class WyjazdRepository {
     public enum WynikZapisu {
         ZAPISANO,
         JUZ_ZAPISANY,
-        BRAK_WYJAZDU
+        BRAK_WYJAZDU,
+        BRAK_POLISY,
+        NIEWAZNA_LICENCJA
     }
+
+    public static final List<String> STATUSY_PLATNOSCI =
+            List.of("oczekuje", "zaliczka", "opłacone");
+    private static final Set<String> DOZWOLONE_STATUSY_PLATNOSCI =
+            Set.copyOf(STATUSY_PLATNOSCI);
 
     private static final RowMapper<Wyjazd> WYJAZD_ROW_MAPPER = WyjazdRepository::mapWyjazd;
     private static final RowMapper<Uzytkownik> UCZESTNIK_ROW_MAPPER = WyjazdRepository::mapUczestnik;
@@ -44,9 +55,14 @@ public class WyjazdRepository {
     /** Zwraca wszystkie wyjazdy posortowane chronologicznie. */
     public List<Wyjazd> findAll() {
         return jdbc.query("""
-                SELECT nr_wyjazdu, nazwa, cel_podrozy,
-                       data_rozpoczenia, data_zakonczenia, cena
-                FROM Wyjazdy
+                SELECT w.nr_wyjazdu, w.nazwa, w.cel_podrozy, w.opis,
+                       w.poziom_trudnosci, w.data_rozpoczenia, w.data_zakonczenia, w.cena,
+                       w.Przewodnik_nr_uzytkownika, u.imie || ' ' || u.nazwisko AS przewodnik,
+                       w.Srodki_Transportu_nr_transport, t.nazwa_transportu
+                FROM Wyjazdy w
+                LEFT JOIN Przewodnicy p ON p.nr_uzytkownika = w.Przewodnik_nr_uzytkownika
+                LEFT JOIN Uzytkownicy u ON u.nr_uzytkownika = p.nr_uzytkownika
+                JOIN Srodki_Transportu t ON t.nr_transportu = w.Srodki_Transportu_nr_transport
                 ORDER BY data_rozpoczenia, nr_wyjazdu
                 """, WYJAZD_ROW_MAPPER);
     }
@@ -54,54 +70,108 @@ public class WyjazdRepository {
     /** Wyszukuje wyjazd o podanym numerze. */
     public Optional<Wyjazd> findByNr(int nr) {
         return jdbc.query("""
-                SELECT nr_wyjazdu, nazwa, cel_podrozy,
-                       data_rozpoczenia, data_zakonczenia, cena
-                FROM Wyjazdy
-                WHERE nr_wyjazdu = ?
+                SELECT w.nr_wyjazdu, w.nazwa, w.cel_podrozy, w.opis,
+                       w.poziom_trudnosci, w.data_rozpoczenia, w.data_zakonczenia, w.cena,
+                       w.Przewodnik_nr_uzytkownika, u.imie || ' ' || u.nazwisko AS przewodnik,
+                       w.Srodki_Transportu_nr_transport, t.nazwa_transportu
+                FROM Wyjazdy w
+                LEFT JOIN Przewodnicy p ON p.nr_uzytkownika = w.Przewodnik_nr_uzytkownika
+                LEFT JOIN Uzytkownicy u ON u.nr_uzytkownika = p.nr_uzytkownika
+                JOIN Srodki_Transportu t ON t.nr_transportu = w.Srodki_Transportu_nr_transport
+                WHERE w.nr_wyjazdu = ?
                 """, WYJAZD_ROW_MAPPER, nr).stream().findFirst();
     }
 
-    /**
-     * Dodaje nowy wyjazd do tabeli {@code Wyjazdy}.
-     * Używa domyślnego poziomu trudności {@code 'średnia'} oraz pierwszego dostępnego
-     * środka transportu z tabeli {@code Srodki_Transportu}.
-     *
-     * @return {@code true}, jeśli wiersz został dodany (false, gdy brak słownika transportu)
-     */
-    public boolean dodaj(String nazwa, String cel, LocalDate od,
-                         LocalDate doDnia, BigDecimal cena) {
+    public List<SrodekTransportu> findSrodkiTransportu() {
+        return jdbc.query("""
+                SELECT nr_transportu, nazwa_transportu
+                FROM Srodki_Transportu
+                ORDER BY nazwa_transportu
+                """, (rs, rowNum) -> new SrodekTransportu(
+                rs.getInt("nr_transportu"), rs.getString("nazwa_transportu")));
+    }
+
+    public List<PrzewodnikWyjazdu> findPrzewodnicy() {
+        return jdbc.query("""
+                SELECT p.nr_uzytkownika, u.imie, u.nazwisko, p.data_waznosci_licencji
+                FROM Przewodnicy p
+                JOIN Uzytkownicy u ON u.nr_uzytkownika = p.nr_uzytkownika
+                ORDER BY u.nazwisko, u.imie
+                """, (rs, rowNum) -> new PrzewodnikWyjazdu(
+                rs.getInt("nr_uzytkownika"), rs.getString("imie"),
+                rs.getString("nazwisko"), rs.getDate("data_waznosci_licencji").toLocalDate()));
+    }
+
+    public boolean czyIstniejeTransport(int nrTransportu) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM Srodki_Transportu WHERE nr_transportu = ?
+                """, Integer.class, nrTransportu) > 0;
+    }
+
+    /** Licencja jest ważna do końca wyjazdu włącznie. */
+    public boolean przewodnikWazny(int nrPrzewodnika, LocalDate dataZakonczenia) {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FROM Przewodnicy
+                WHERE nr_uzytkownika = ? AND data_waznosci_licencji >= ?
+                """, Integer.class, nrPrzewodnika, Date.valueOf(dataZakonczenia)) > 0;
+    }
+
+    public boolean dodaj(String nazwa, String cel, LocalDate od, LocalDate doDnia,
+                         BigDecimal cena, String opis, String poziomTrudnosci,
+                         Integer nrPrzewodnika, int nrTransportu) {
         int inserted = jdbc.update("""
                 INSERT INTO Wyjazdy
                     (nr_wyjazdu, nazwa, cel_podrozy, opis, poziom_trudnosci,
                      data_rozpoczenia, data_zakonczenia, cena,
                      Przewodnik_nr_uzytkownika, Srodki_Transportu_nr_transport)
-                SELECT seq_wyjazdy.NEXTVAL, ?, ?, NULL, 'średnia', ?, ?, ?, NULL, t.nr_transportu
-                FROM (SELECT MIN(nr_transportu) AS nr_transportu FROM Srodki_Transportu) t
-                WHERE t.nr_transportu IS NOT NULL
+                VALUES (seq_wyjazdy.NEXTVAL, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                nazwa, cel, Date.valueOf(od), Date.valueOf(doDnia), cena);
+                nazwa, cel, opis, poziomTrudnosci, Date.valueOf(od), Date.valueOf(doDnia),
+                cena, new SqlParameterValue(Types.INTEGER, nrPrzewodnika), nrTransportu);
         return inserted == 1;
     }
 
-    /**
-     * Aktualizuje podstawowe dane wyjazdu o podanym numerze.
-     *
-     * @return {@code true}, jeśli wyjazd istnieje i został zaktualizowany
-     */
     public boolean aktualizuj(int nr, String nazwa, String cel,
-                              LocalDate od, LocalDate doDnia, BigDecimal cena) {
+                              LocalDate od, LocalDate doDnia, BigDecimal cena,
+                              String opis, String poziomTrudnosci,
+                              Integer nrPrzewodnika, int nrTransportu) {
         int updated = jdbc.update("""
                 UPDATE Wyjazdy
-                SET nazwa = ?, cel_podrozy = ?, data_rozpoczenia = ?,
-                    data_zakonczenia = ?, cena = ?
+                SET nazwa = ?, cel_podrozy = ?, opis = ?, poziom_trudnosci = ?,
+                    data_rozpoczenia = ?, data_zakonczenia = ?, cena = ?,
+                    Przewodnik_nr_uzytkownika = ?, Srodki_Transportu_nr_transport = ?
                 WHERE nr_wyjazdu = ?
                 """,
-                nazwa, cel, Date.valueOf(od), Date.valueOf(doDnia), cena, nr);
+                nazwa, cel, opis, poziomTrudnosci, Date.valueOf(od), Date.valueOf(doDnia),
+                cena, new SqlParameterValue(Types.INTEGER, nrPrzewodnika), nrTransportu, nr);
         return updated == 1;
     }
 
     /** Zapisuje użytkownika na istniejący wyjazd w tabeli {@code Uczestnicy_wyjazdow}. */
     public WynikZapisu zapisz(int nrWyjazdu, String username) {
+        if (jdbc.queryForObject("SELECT COUNT(*) FROM Wyjazdy WHERE nr_wyjazdu = ?",
+                Integer.class, nrWyjazdu) == 0) {
+            return WynikZapisu.BRAK_WYJAZDU;
+        }
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM Uzytkownicy u
+                JOIN Wspinacze w ON w.nr_uzytkownika = u.nr_uzytkownika
+                WHERE u.username = ?
+                  AND w.nr_polisy_nnw IS NOT NULL
+                  AND TRIM(w.nr_polisy_nnw) IS NOT NULL
+                """, Integer.class, username) == 0) {
+            return WynikZapisu.BRAK_POLISY;
+        }
+        if (jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM Wyjazdy w
+                JOIN Przewodnicy p ON p.nr_uzytkownika = w.Przewodnik_nr_uzytkownika
+                WHERE w.nr_wyjazdu = ?
+                  AND p.data_waznosci_licencji < w.data_zakonczenia
+                """, Integer.class, nrWyjazdu) > 0) {
+            return WynikZapisu.NIEWAZNA_LICENCJA;
+        }
         try {
             int inserted = jdbc.update("""
                     INSERT INTO Uczestnicy_wyjazdow
@@ -109,10 +179,16 @@ public class WyjazdRepository {
                          data_zgloszenia, status_platnosci, rola_w_wyjezdzie)
                     SELECT u.nr_uzytkownika, w.nr_wyjazdu, SYSDATE, 'oczekuje', 'uczestnik'
                     FROM Uzytkownicy u
-                    CROSS JOIN Wyjazdy w
-                    WHERE u.username = ? AND w.nr_wyjazdu = ?
-                    """, username, nrWyjazdu);
-            return inserted == 1 ? WynikZapisu.ZAPISANO : WynikZapisu.BRAK_WYJAZDU;
+                    JOIN Wspinacze c ON c.nr_uzytkownika = u.nr_uzytkownika
+                    JOIN Wyjazdy w ON w.nr_wyjazdu = ?
+                    LEFT JOIN Przewodnicy p ON p.nr_uzytkownika = w.Przewodnik_nr_uzytkownika
+                    WHERE u.username = ?
+                      AND c.nr_polisy_nnw IS NOT NULL
+                      AND TRIM(c.nr_polisy_nnw) IS NOT NULL
+                      AND (w.Przewodnik_nr_uzytkownika IS NULL
+                           OR p.data_waznosci_licencji >= w.data_zakonczenia)
+                    """, nrWyjazdu, username);
+            return inserted == 1 ? WynikZapisu.ZAPISANO : WynikZapisu.BRAK_POLISY;
         } catch (DuplicateKeyException e) {
             return WynikZapisu.JUZ_ZAPISANY;
         }
@@ -150,6 +226,33 @@ public class WyjazdRepository {
                 """, UCZESTNIK_ROW_MAPPER, nrWyjazdu);
     }
 
+    public Map<String, String> findStatusyPlatnosci(int nrWyjazdu) {
+        Map<String, String> statuses = new HashMap<>();
+        jdbc.query("""
+                SELECT u.username, uw.status_platnosci
+                FROM Uczestnicy_wyjazdow uw
+                JOIN Uzytkownicy u ON u.nr_uzytkownika = uw.Uzytkownik_nr_uzytkownika
+                WHERE uw.Wyjazd_nr_wyjazdu = ?
+                """, rs -> {
+                    statuses.put(rs.getString("username"), rs.getString("status_platnosci"));
+                }, nrWyjazdu);
+        return statuses;
+    }
+
+    public boolean zmienStatusPlatnosci(int nrWyjazdu, String username, String status) {
+        if (status == null || !DOZWOLONE_STATUSY_PLATNOSCI.contains(status)) {
+            return false;
+        }
+        return jdbc.update("""
+                UPDATE Uczestnicy_wyjazdow
+                SET status_platnosci = ?
+                WHERE Wyjazd_nr_wyjazdu = ?
+                  AND Uzytkownik_nr_uzytkownika = (
+                      SELECT nr_uzytkownika FROM Uzytkownicy WHERE username = ?
+                  )
+                """, status, nrWyjazdu, username) == 1;
+    }
+
     /** Zwraca liczbę zapisanych uczestników dla każdego wyjazdu. */
     public Map<Integer, Integer> findLiczbaUczestnikowWgWyjazdu() {
         Map<Integer, Integer> mapa = new HashMap<>();
@@ -183,13 +286,21 @@ public class WyjazdRepository {
     }
 
     private static Wyjazd mapWyjazd(ResultSet rs, int rowNum) throws SQLException {
+        int guideId = rs.getInt("Przewodnik_nr_uzytkownika");
+        Integer nrPrzewodnika = rs.wasNull() ? null : guideId;
         return new Wyjazd(
                 rs.getInt("nr_wyjazdu"),
                 rs.getString("nazwa"),
                 rs.getString("cel_podrozy"),
                 rs.getDate("data_rozpoczenia").toLocalDate(),
                 rs.getDate("data_zakonczenia").toLocalDate(),
-                rs.getBigDecimal("cena")
+                rs.getBigDecimal("cena"),
+                rs.getString("opis"),
+                rs.getString("poziom_trudnosci"),
+                nrPrzewodnika,
+                rs.getString("przewodnik"),
+                rs.getInt("Srodki_Transportu_nr_transport"),
+                rs.getString("nazwa_transportu")
         );
     }
 

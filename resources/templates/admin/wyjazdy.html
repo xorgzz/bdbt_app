@@ -37,6 +37,7 @@
                         <th scope="col">Nazwa</th>
                         <th scope="col">Cel</th>
                         <th scope="col">Termin</th>
+                        <th scope="col">Trudność / transport</th>
                         <th scope="col" class="text-end">Cena</th>
                         <th scope="col">Uczestnicy</th>
                         <th scope="col" class="text-end">Akcje</th>
@@ -44,13 +45,14 @@
                     </thead>
                     <tbody>
                     <tr th:if="${#lists.isEmpty(wyjazdy)}">
-                        <td colspan="7" class="text-center text-muted py-4">Brak wyjazdów. Dodaj pierwszy poniżej.</td>
+                        <td colspan="8" class="text-center text-muted py-4">Brak wyjazdów. Dodaj pierwszy poniżej.</td>
                     </tr>
                     <tr th:each="w : ${wyjazdy}">
                         <td th:text="${w.nr()}">1</td>
                         <td class="fw-semibold" th:text="${w.nazwa()}">Wyprawa testowa</td>
                         <td th:text="${w.cel()}">Rysy</td>
                         <td class="text-nowrap" th:text="|${w.od()} – ${w.doDnia()}|">2027-02-09 – 2027-02-12</td>
+                        <td th:text="|${w.poziomTrudnosci()} / ${w.transport()}|">trudna / Bus</td>
                         <td class="text-end text-nowrap fw-semibold"
                             style="color: var(--green-700);"
                             th:text="|${#numbers.formatDecimal(w.cena(), 1, 'WHITESPACE', 2, 'COMMA')} zł|">2 500,00 zł</td>
@@ -81,25 +83,61 @@
                     <div class="col-md-6">
                         <label for="nazwa" class="form-label fw-semibold">Nazwa wyjazdu</label>
                         <input id="nazwa" name="nazwa" class="form-control"
-                               placeholder="np. Zimowe wejście na Rysy" maxlength="100" required>
+                               placeholder="np. Zimowe wejście na Rysy" maxlength="100"
+                               th:value="${formNazwa}" required>
                     </div>
                     <div class="col-md-6">
                         <label for="cel" class="form-label fw-semibold">Cel podróży</label>
                         <input id="cel" name="cel" class="form-control"
-                               placeholder="np. Rysy" maxlength="100" required>
+                               placeholder="np. Rysy" maxlength="100" th:value="${formCel}" required>
                     </div>
                     <div class="col-md-4">
                         <label for="od" class="form-label fw-semibold">Data rozpoczęcia</label>
-                        <input id="od" type="date" name="od" class="form-control" required>
+                        <input id="od" type="date" name="od" class="form-control" th:value="${formOd}" required>
                     </div>
                     <div class="col-md-4">
                         <label for="doDnia" class="form-label fw-semibold">Data zakończenia</label>
-                        <input id="doDnia" type="date" name="doDnia" class="form-control" required>
+                        <input id="doDnia" type="date" name="doDnia" class="form-control"
+                               th:value="${formDoDnia}" required>
                     </div>
                     <div class="col-md-4">
                         <label for="cena" class="form-label fw-semibold">Cena (zł)</label>
                         <input id="cena" type="number" name="cena" class="form-control"
-                               placeholder="0.00" min="0" step="0.01" required>
+                               placeholder="0.00" min="0" step="0.01" th:value="${formCena}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="nrPrzewodnika" class="form-label fw-semibold">Przewodnik (opcjonalnie)</label>
+                        <select id="nrPrzewodnika" name="nrPrzewodnika" class="form-select">
+                            <option value="">Bez przewodnika</option>
+                            <option th:each="p : ${przewodnicy}" th:value="${p.nrUzytkownika()}"
+                                    th:selected="${formNrPrzewodnika == #strings.toString(p.nrUzytkownika())}"
+                                    th:text="|${p.imie()} ${p.nazwisko()} (licencja do ${p.dataWaznosciLicencji()})|">
+                                Przewodnik
+                            </option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="nrTransportu" class="form-label fw-semibold">Transport</label>
+                        <select id="nrTransportu" name="nrTransportu" class="form-select" required>
+                            <option value="">Wybierz transport</option>
+                            <option th:each="t : ${srodkiTransportu}" th:value="${t.nr()}"
+                                    th:selected="${formNrTransportu == #strings.toString(t.nr())}"
+                                    th:text="${t.nazwa()}">Autokar</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="poziomTrudnosci" class="form-label fw-semibold">Poziom trudności</label>
+                        <select id="poziomTrudnosci" name="poziomTrudnosci" class="form-select" required>
+                            <option value="">Wybierz poziom</option>
+                            <option th:each="poziom : ${poziomyTrudnosci}" th:value="${poziom}"
+                                    th:selected="${formPoziomTrudnosci == poziom}"
+                                    th:text="${poziom}">średnia</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label for="opis" class="form-label fw-semibold">Opis</label>
+                        <textarea id="opis" name="opis" class="form-control" rows="3" maxlength="800"
+                                  th:text="${formOpis}"></textarea>
                     </div>
                 </div>
                 <div class="mt-4">
